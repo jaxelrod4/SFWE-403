@@ -1,9 +1,14 @@
-import os
 from fastapi import FastAPI
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
+from app.database import engine, Base
+from app import models
+from app.routers import patients
+
+Base.metadata.create_all(bind=engine)
+
 
 app = FastAPI()
-engine = create_engine(os.environ["DATABASE_URL"])
+app.include_router(patients.router)
 
 @app.get("/")
 def hello():

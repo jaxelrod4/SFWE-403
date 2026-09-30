@@ -1,0 +1,19 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app import schemas
+from app.services import patient_service
+
+router = APIRouter(prefix="/api/patients", tags=["Patients"])
+
+@router.post("/", response_model=schemas.PatientOut, status_code=201)
+def create_patient(data: schemas.PatientCreate, db: Session = Depends(get_db)):
+    return patient_service.create_patient(db, data)
+
+@router.get("/", response_model=list[schemas.PatientOut])
+def list_patients(db: Session = Depends(get_db)):
+    return patient_service.list_patients(db)
+
+@router.get("/{patient_id}", response_model=schemas.PatientOut)
+def get_patient(patient_id: int, db: Session = Depends(get_db)):
+    return patient_service.get_patient(db, patient_id)
