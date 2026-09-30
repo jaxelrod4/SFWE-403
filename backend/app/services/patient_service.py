@@ -1,7 +1,8 @@
 from datetime import date
+from app.db import models
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app import models, schemas
+from app import schemas
 
 def create_patient(db: Session, data: schemas.PatientCreate) -> models.Patient:
     # Rule: birth date can't be in the future

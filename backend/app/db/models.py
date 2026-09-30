@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Date
-from app.database import Base
+from app.db.database import Base
 
 class Patient(Base):
     __tablename__ = "patients"

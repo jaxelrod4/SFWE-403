@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from sqlalchemy import text
-from app.database import engine, Base
-from app import models
+from app.db.database import engine, Base
+from app.db import models
 from app.routers import patients
 
 Base.metadata.create_all(bind=engine)
