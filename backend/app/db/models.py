@@ -8,15 +8,13 @@ class UserAccount(Base):
     __tablename__ = "user_accounts"
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
-    date_of_birth = Column(Date, nullable=False)
-    email = Column(String, unique=True)
+    email = Column(String, unique=True, nullable=False)
     role = Column(Enum(UserRole), nullable=False)
     password_hash = Column(String, nullable=False)
     failed_login_attempts = Column(Integer, default=0)
-    phone_number = Column(Integer)
     patient = relationship("Patient", back_populates="user_account", uselist=False)
     provider = relationship("Provider", back_populates="user_account", uselist=False)
-
+    staff = relationship("Staff", back_populates="user_account", uselist=False)
 
 class Patient(Base):
     __tablename__ = "patients"
@@ -27,8 +25,9 @@ class Patient(Base):
     insurance_policy = Column(String)
     email = Column(String, nullable=True)
     date_of_birth = Column(Date, nullable=False)
+    phone_number = Column(String)
     user_account = relationship("UserAccount", back_populates="patient")
-
+    
 
 class Provider(Base):
     __tablename__ = "providers"
@@ -36,5 +35,14 @@ class Provider(Base):
     user_id = Column(ForeignKey("user_accounts.id"), unique=True, nullable=True)
     clinic = Column(String)
     clinic_phone_number = Column(Integer)
+    phone_number = Column(String)
     user_account = relationship("UserAccount", back_populates="provider")
 
+class Staff(Base):
+    __tablename__ = "staff"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(ForeignKey("user_accounts.id"), unique=True, nullable=False)
+    name = Column(String, nullable=False)
+    date_of_birth = Column(Date, nullable=False)
+    phone_number = Column(String, nullable=False)
+    user_account = relationship("UserAccount", back_populates="staff")

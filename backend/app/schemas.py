@@ -8,6 +8,7 @@ class PatientCreate(BaseModel):
     email: str
     insurance_provider: str
     insurance_policy: str
+    phone_number: str
     
 
 
@@ -17,10 +18,9 @@ class UserAccountOut(BaseModel):
     id: int
     email: str
     role: UserRole
-    is_active: bool
-    date_of_birth: date
-    phone_number: int
     name: str
+    patient: "PatientOut | None" = None
+    #provider: ProviderOut | None = None
     
     
 class PatientOut(BaseModel):            
@@ -28,6 +28,7 @@ class PatientOut(BaseModel):
     id: int
     name: str
     date_of_birth: date
+    phone_number: str
     email: str | None = None
     insurance_provider: str | None = None
     user_account: UserAccountOut | None = None
