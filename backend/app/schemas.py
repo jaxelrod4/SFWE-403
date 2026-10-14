@@ -5,25 +5,25 @@ from app.db.enums import UserRole
 class PatientCreate(BaseModel):          
     name: str
     date_of_birth: date
-    email: str
-    insurance_provider: str
-    insurance_policy: str
+    email: str | None = None
+    insurance_provider: str | None = None
+    insurance_policy: str | None = None
     phone_number: str
     
 
+class AccountCreate(BaseModel):
+    email: str
+    password: str 
+    role: UserRole
 
-
-class UserAccountOut(BaseModel):
+class UserAccountSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     email: str
     role: UserRole
-    name: str
-    patient: "PatientOut | None" = None
-    #provider: ProviderOut | None = None
+     
     
-    
-class PatientOut(BaseModel):            
+class PatientSummary(BaseModel):            
     model_config = ConfigDict(from_attributes=True)   
     id: int
     name: str
@@ -31,6 +31,13 @@ class PatientOut(BaseModel):
     phone_number: str
     email: str | None = None
     insurance_provider: str | None = None
-    user_account: UserAccountOut | None = None
+    
+
+
+class UserAccountOut(UserAccountSummary):
+    patient: PatientSummary | None = None
+
+class PatientOut(PatientSummary):
+    user_account: UserAccountSummary| None = None
     
 

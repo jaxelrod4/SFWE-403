@@ -4,10 +4,14 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import IntegrityError
 from app import schemas
+from app.security import hash_password
+
 
 def create_account(db: Session, data: schemas.AccountCreate) -> models.UserAccount:
     
-    account = models.UserAccount(**data.model_dump())
+    fields = data.model_dump(exclude={"password"})
+    account = models.UserAccount(**fields, password_hash=hash_password(data.password))
+    
     db.add(account)
     try:
         db.commit()

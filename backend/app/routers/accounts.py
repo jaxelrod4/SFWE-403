@@ -8,13 +8,13 @@ router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
 
 
 @router.post("/", response_model=schemas.UserAccountOut, status_code=201)
-def create_patient(data: schemas.PatientCreate, db: Session = Depends(get_db)):
+def create_account(data: schemas.AccountCreate, db: Session = Depends(get_db)):
     return account_service.create_account(db, data)
 
 @router.get("/", response_model=list[schemas.UserAccountOut])
-def list_patients(db: Session = Depends(get_db)):
+def list_accounts(db: Session = Depends(get_db)):
     return account_service.list_accounts(db)
 
 @router.get("/{account_id}", response_model=schemas.UserAccountOut)
-def get_patient(account_id: int, db: Session = Depends(get_db)):
+def get_account(account_id: int, db: Session = Depends(get_db)):
     return account_service.get_account(db, account_id)

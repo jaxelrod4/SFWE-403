@@ -7,7 +7,6 @@ from app.db.enums import UserRole
 class UserAccount(Base):
     __tablename__ = "user_accounts"
     id = Column(Integer, primary_key=True)
-    name = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False)
     role = Column(Enum(UserRole), nullable=False)
     password_hash = Column(String, nullable=False)
@@ -33,6 +32,7 @@ class Provider(Base):
     __tablename__ = "providers"
     id = Column(Integer, primary_key=True)
     user_id = Column(ForeignKey("user_accounts.id"), unique=True, nullable=True)
+    name = Column(String)
     clinic = Column(String)
     clinic_phone_number = Column(Integer)
     phone_number = Column(String)
