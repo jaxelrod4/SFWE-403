@@ -4,6 +4,12 @@ Clinical Laboratory Management System backend: FastAPI, SQLAlchemy, PostgreSQL,
 and bcrypt. Routers handle HTTP requests; services contain database logic.
 The frontend directory is a placeholder. Use Swagger UI to demonstrate these stories.
 
+## Task handoff guide
+
+See the [task handoff guide](task-handoff-guide/README.md) for overlapping Jira tasks,
+completed backend features, code and test locations, and remaining work for each
+owner. A [Word copy](task-handoff-guide/CLMS-Team-Task-Handoff.docx) is also available.
+
 ## Start the backend
 
 From the repository root:
