@@ -24,6 +24,11 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://clms:secret@db:5432/clms
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     volumes:
       - ./instrument-output:/data/instrument-output
       - ./backend/app:/app/app          # live code reload during development

@@ -3,6 +3,12 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+.pytest_cache/
+tmp/
+
+# Local team demonstration guides
+/docs/CLMS-Team-Demo-Guide.docx
+/docs/team-demo-guide.md
 
 # Node
 node_modules/

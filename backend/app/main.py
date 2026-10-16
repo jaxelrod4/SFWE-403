@@ -2,12 +2,13 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from app.db.database import engine, Base
 from app.db import models
-from app.routers import patients, accounts, staff
+from app.routers import patients, accounts, staff, auth
 
 Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI()
+app.include_router(auth.router)
 app.include_router(patients.router)
 app.include_router(accounts.router)
 app.include_router(staff.router)

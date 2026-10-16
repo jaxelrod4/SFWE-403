@@ -3,11 +3,12 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app import schemas
 from app.services import patient_service
+from app.security import require_lab_staff
 
-router = APIRouter(prefix="/api/patients", tags=["Patients"])
+router = APIRouter(prefix="/api/patients", tags=["Patients"], dependencies=[Depends(require_lab_staff)])
 
 @router.post("/", response_model=schemas.PatientOut, status_code=201)
-def create_patient(data: schemas.PatientCreate, db: Session = Depends(get_db)):
+def create_patient(data: schemas.PatientAccountCreate, db: Session = Depends(get_db)):
     return patient_service.create_patient(db, data)
 
 @router.get("/", response_model=list[schemas.PatientOut])
