@@ -4,10 +4,6 @@ Clinical Laboratory Management System backend: FastAPI, SQLAlchemy, PostgreSQL,
 and bcrypt. Routers handle HTTP requests; services contain database logic.
 The frontend directory is a placeholder. Use Swagger UI to demonstrate these stories.
 
-See the [team demo guide](docs/team-demo-guide.md) for the presentation sequence,
-request examples, expected results, and code walkthrough. An editable Word copy is
-available at [CLMS Team Demo Guide](docs/CLMS-Team-Demo-Guide.docx).
-
 ## Start the backend
 
 From the repository root:
