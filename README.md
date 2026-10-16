@@ -4,6 +4,10 @@ Clinical Laboratory Management System backend: FastAPI, SQLAlchemy, PostgreSQL,
 and bcrypt. Routers handle HTTP requests; services contain database logic.
 The frontend directory is a placeholder. Use Swagger UI to demonstrate these stories.
 
+See the [team demo guide](docs/team-demo-guide.md) for the presentation sequence,
+request examples, expected results, and code walkthrough. An editable Word copy is
+available at [CLMS Team Demo Guide](docs/CLMS-Team-Demo-Guide.docx).
+
 ## Start the backend
 
 From the repository root:
@@ -124,7 +128,8 @@ staff records. Account emails are trimmed and lowercased when created.
 
 Copy `.env.example` to `.env` and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`,
 and, if needed, `SMTP_USER`/`SMTP_PASSWORD`. Docker Compose passes these settings to
-the backend. The SMTP server must support STARTTLS. Restart the backend after changes.
+the backend. The SMTP server must support STARTTLS. After changing these settings,
+run `docker compose up -d --force-recreate backend` to reload the container environment.
 On the fifth failed login, the backend sends one email to all manager accounts.
 Email delivery requires these settings and reachable SMTP; missing configuration or
 delivery failures are logged while the account remains locked. Delivery is synchronous
