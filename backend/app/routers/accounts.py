@@ -3,8 +3,10 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app import schemas
 from app.services import account_service
+from app.services import auth_service
+from app.security import require_manager
 
-router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
+router = APIRouter(prefix="/api/accounts", tags=["Accounts"], dependencies=[Depends(require_manager)])
 
 
 @router.post("/", response_model=schemas.UserAccountOut, status_code=201)
@@ -18,3 +20,8 @@ def list_accounts(db: Session = Depends(get_db)):
 @router.get("/{account_id}", response_model=schemas.UserAccountOut)
 def get_account(account_id: int, db: Session = Depends(get_db)):
     return account_service.get_account(db, account_id)
+
+
+@router.post("/{account_id}/unlock", response_model=schemas.UserAccountSummary)
+def unlock_account(account_id: int, db: Session = Depends(get_db)):
+    return auth_service.unlock_account(db, account_id)

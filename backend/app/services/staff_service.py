@@ -5,9 +5,14 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 from app import schemas
 from app.security import hash_password
+from app.db.enums import UserRole
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 
 def create_staff(db: Session, data: schemas.StaffAccountCreate):
-    if db.query(models.UserAccount).filter_by(email=data.user_account.email).first():
+    if data.user_account.role not in (UserRole.manager, UserRole.collector, UserRole.technician, UserRole.cashier):
+        raise HTTPException(422, "Staff accounts must have a laboratory staff role")
+    if db.query(models.UserAccount).filter(func.lower(models.UserAccount.email) == data.user_account.email).first():
         raise HTTPException(409, "An account with this email already exists")
     
     
@@ -25,7 +30,11 @@ def create_staff(db: Session, data: schemas.StaffAccountCreate):
         user_account = user
     )
     db.add(staff)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "An account with this email already exists")
     db.refresh(staff)          
     return staff
 

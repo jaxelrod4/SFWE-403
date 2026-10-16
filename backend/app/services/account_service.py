@@ -3,12 +3,14 @@ from app.db import models
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 from app import schemas
 from app.security import hash_password
 
 
 def create_account(db: Session, data: schemas.AccountCreate) -> models.UserAccount:
-    
+    if db.query(models.UserAccount).filter(func.lower(models.UserAccount.email) == data.email).first():
+        raise HTTPException(409, "Account already exists")
     fields = data.model_dump(exclude={"password"})
     account = models.UserAccount(**fields, password_hash=hash_password(data.password))
     

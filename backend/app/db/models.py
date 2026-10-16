@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, Enum, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey
 from sqlalchemy.orm import relationship
 from app.db.database import Base
 from app.db.enums import UserRole
@@ -11,6 +11,7 @@ class UserAccount(Base):
     role = Column(Enum(UserRole), nullable=False)
     password_hash = Column(String, nullable=False)
     failed_login_attempts = Column(Integer, default=0)
+    password_change_required = Column(Boolean, nullable=False, default=True)
     patient = relationship("Patient", back_populates="user_account", uselist=False)
     provider = relationship("Provider", back_populates="user_account", uselist=False)
     staff = relationship("Staff", back_populates="user_account", uselist=False)
@@ -20,6 +21,7 @@ class Patient(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(ForeignKey("user_accounts.id"), unique=True, nullable=True)
     name = Column(String, nullable=False)
+    address = Column(String, nullable=True)  # Older records may not have an address yet.
     insurance_provider = Column(String)
     insurance_policy = Column(String)
     email = Column(String, nullable=True)
@@ -46,3 +48,12 @@ class Staff(Base):
     date_of_birth = Column(Date, nullable=False)
     phone_number = Column(String, nullable=False)
     user_account = relationship("UserAccount", back_populates="staff")
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+    id = Column(Integer, primary_key=True)
+    token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    user_id = Column(ForeignKey("user_accounts.id"), nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    user_account = relationship("UserAccount")

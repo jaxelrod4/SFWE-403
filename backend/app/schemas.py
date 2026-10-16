@@ -1,19 +1,65 @@
 from datetime import date
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.db.enums import UserRole
 
-class PatientCreate(BaseModel):          
+class PatientCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str
+    address: str
     date_of_birth: date
     email: str | None = None
     insurance_provider: str | None = None
     insurance_policy: str | None = None
     phone_number: str
 
-class AccountCreate(BaseModel):
-    email: str
-    password: str 
+    @field_validator("name", "address", "phone_number")
+    @classmethod
+    def required_text(cls, value: str) -> str:
+        if not value:
+            raise ValueError("Must not be blank")
+        return value
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def valid_birth_date(cls, value: date) -> date:
+        if value > date.today():
+            raise ValueError("Date of birth cannot be in the future")
+        return value
+
+
+class PasswordInput(BaseModel):
+    password: str = Field(min_length=8)
+
+    @field_validator("password")
+    @classmethod
+    def valid_password(cls, value: str) -> str:
+        if not value.strip() or len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must contain text and be at most 72 UTF-8 bytes")
+        return value
+
+
+class AccountCreate(PasswordInput):
+    email: str = Field(min_length=3)
     role: UserRole
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value.count("@") != 1 or not all(value.split("@")) or any(c.isspace() for c in value):
+            raise ValueError("Enter a valid email address")
+        return value
+
+class PatientAccountCreate(PatientCreate):
+    user_account: AccountCreate | None = None
+
+    @field_validator("user_account")
+    @classmethod
+    def patient_role(cls, value: AccountCreate | None) -> AccountCreate | None:
+        if value is not None and value.role != UserRole.patient:
+            raise ValueError("A patient login must use the patient role")
+        return value
+
 
 class UserAccountSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -25,10 +71,12 @@ class PatientSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)   
     id: int
     name: str
+    address: str | None = None
     date_of_birth: date
     phone_number: str
     email: str | None = None
     insurance_provider: str | None = None
+    insurance_policy: str | None = None
     
 class StaffSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -53,5 +101,21 @@ class StaffAccountCreate(BaseModel):
 
 class StaffOut(StaffSummary):
     user_account: UserAccountSummary
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    password_change_required: bool
+
+
+class PasswordChange(PasswordInput):
+    current_password: str = Field(min_length=1, max_length=1024)
     
 
