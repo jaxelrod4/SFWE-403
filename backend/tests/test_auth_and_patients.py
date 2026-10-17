@@ -225,3 +225,67 @@ def test_legacy_mixed_case_email_cannot_be_duplicated(client, db, sign_in):
     assert db.query(models.Patient).count() == 0
     assert db.query(models.Staff).count() == 0
     sign_in("collector")
+
+
+def test_update_patient_information(client, db, sign_in):
+    headers = sign_in("manager")
+
+    response = client.post(
+        "/api/patients/",
+        json=PATIENT,
+        headers=headers
+    )
+    assert response.status_code == 201
+
+    patient_id = response.json()["id"]
+
+    response = client.patch(
+        f"/api/patients/{patient_id}",
+        json={"phone_number": "520-555-9999"},
+        headers=headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["phone_number"] == "520-555-9999"
+    assert response.json()["name"] == PATIENT["name"]
+    assert response.json()["address"] == PATIENT["address"]
+
+    patient = db.get(models.Patient, patient_id)
+    assert patient.phone_number == "520-555-9999"
+    
+
+@pytest.mark.parametrize("changes", [
+    {"name": ""},
+    {"name": None},
+    {"address": " "},
+    {"phone_number": None},
+    {"date_of_birth": "2999-01-01"},
+    {"date_of_birth": None}
+])
+def test_update_patient_validation(client, db, sign_in, changes):
+    headers = sign_in("manager")
+
+    response = client.post(
+        "/api/patients/",
+        json=PATIENT,
+        headers=headers
+    )
+    assert response.status_code == 201
+
+    patient_id = response.json()["id"]
+
+    response = client.patch(
+        f"/api/patients/{patient_id}",
+        json=changes,
+        headers=headers
+    )
+
+    assert response.status_code == 422
+
+    patient = db.get(models.Patient, patient_id)
+    assert patient.name == PATIENT["name"]
+    assert patient.address == PATIENT["address"]
+    assert patient.phone_number == PATIENT["phone_number"]
+    assert patient.date_of_birth.isoformat() == PATIENT["date_of_birth"]
+
+

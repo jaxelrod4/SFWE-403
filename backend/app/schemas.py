@@ -27,6 +27,33 @@ class PatientCreate(BaseModel):
         return value
 
 
+class PatientUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str | None = None
+    address: str | None = None
+    date_of_birth: date | None = None
+    email: str | None = None
+    insurance_provider: str | None = None
+    insurance_policy: str | None = None
+    phone_number: str | None = None
+
+    @field_validator("name", "address", "phone_number")
+    @classmethod
+    def required_text(cls, value: str | None) -> str:
+        if value is None or not value:
+            raise ValueError("Must not be blank")
+        return value
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def valid_birth_date(cls, value: date | None) -> date:
+        if value is None:
+            raise ValueError("Date of birth cannot be null")
+        if value > date.today():
+            raise ValueError("Date of birth cannot be in the future")
+        return value
+
 class PasswordInput(BaseModel):
     password: str = Field(min_length=8)
 

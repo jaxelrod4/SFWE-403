@@ -18,3 +18,7 @@ def list_patients(db: Session = Depends(get_db)):
 @router.get("/{patient_id}", response_model=schemas.PatientOut)
 def get_patient(patient_id: int, db: Session = Depends(get_db)):
     return patient_service.get_patient(db, patient_id)
+
+@router.patch("/{patient_id}", response_model=schemas.PatientOut)
+def update_patient(patient_id: int, data: schemas.PatientUpdate, db: Session = Depends(get_db)):
+    return patient_service.update_patient(db, patient_id, data)

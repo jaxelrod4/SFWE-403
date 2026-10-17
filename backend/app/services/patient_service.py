@@ -47,3 +47,22 @@ def get_patient(db: Session, patient_id: int) -> models.Patient:
     if not patient:
         raise HTTPException(404, "Patient not found")
     return patient
+
+def update_patient(db: Session, patient_id: int, data: schemas.PatientUpdate) -> models.Patient:
+
+    patient = get_patient(db, patient_id)
+
+    update_data = data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(patient, field, value)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Unable to update patient information")
+
+    db.refresh(patient)
+    return patient
+
