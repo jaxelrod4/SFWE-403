@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey, Numeric, CheckConstraint
 from sqlalchemy.orm import relationship
 from app.db.database import Base
 from app.db.enums import UserRole
@@ -57,3 +57,16 @@ class LoginSession(Base):
     user_id = Column(ForeignKey("user_accounts.id"), nullable=False, index=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     user_account = relationship("UserAccount")
+
+
+class InventoryItem(Base):
+    __tablename__ = "inventory_items"
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    unit = Column(String, nullable=False)
+    quantity = Column(Numeric(12, 3), nullable=False, default=0, server_default="0")
+
+    __table_args__ = (CheckConstraint(
+        "quantity >= 0", name ="ck_inventory_quantity_nonnegative"
+    ),
+)
