@@ -3,7 +3,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from app import schemas
-from app.db.models import InventoryItem
+from app.db.models import InventoryItem, InventoryTransaction
 
 MAX_QUANTITY = Decimal("999999999.999")
 
@@ -67,4 +67,82 @@ def receive_supplies(
 
     item = db.get(InventoryItem, item_id)
     db.refresh(item)
-    return item          
+    return item
+
+def remove_inventory(
+    db: Session,
+    item_id: int,
+    data: schemas.InventoryRemove,
+    user_id: int
+):
+    try:
+        # Check stock and subtract in one database operation.
+        statement = (
+            update(InventoryItem)
+            .where(
+                InventoryItem.id == item_id,
+                InventoryItem.quantity >= data.quantity
+            )
+            .values(
+                quantity=InventoryItem.quantity - data.quantity
+            )
+            .execution_options(synchronize_session=False)
+        )
+
+        result = db.execute(statement)
+
+        if result.rowcount == 0:
+            item = db.get(InventoryItem, item_id)
+
+            if item is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Inventory item not found"
+                )
+
+            raise HTTPException(
+                status_code=400,
+                detail="Not enough stock for this removal"
+            )
+
+        transaction = InventoryTransaction(
+            inventory_item_id=item_id,
+            transaction_type="removed",
+            quantity=data.quantity,
+            reason=data.reason,
+            user_id=user_id
+        )
+
+        db.add(transaction)
+
+        # Save the stock change and removal record together.
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
+
+    item = db.get(InventoryItem, item_id)
+    db.refresh(item)
+    return item
+
+
+def list_transactions(db: Session, item_id: int):
+    item = db.get(InventoryItem, item_id)
+
+    if item is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Inventory item not found"
+        )
+
+    statement = (
+        select(InventoryTransaction)
+        .where(InventoryTransaction.inventory_item_id == item_id)
+        .order_by(
+            InventoryTransaction.created_at.desc(),
+            InventoryTransaction.id.desc()
+        )
+    )
+
+    return db.execute(statement).scalars().all()       
