@@ -25,3 +25,31 @@ def receive_supplies(
     db: Session = Depends(get_db)
 ):
     return inventory_service.receive_supplies(db, item_id, data)
+
+@router.post(
+    "/{item_id}/remove",
+    response_model=schemas.InventoryItemResponse
+)
+def remove_inventory(
+    item_id: int,
+    data: schemas.InventoryRemove,
+    db: Session = Depends(get_db),
+    manager=Depends(require_manager)
+):
+    return inventory_service.remove_inventory(
+        db,
+        item_id,
+        data,
+        user_id=manager.id
+    )
+
+
+@router.get(
+    "/{item_id}/transactions",
+    response_model=list[schemas.InventoryTransactionResponse]
+)
+def list_transactions(
+    item_id: int,
+    db: Session = Depends(get_db)
+):
+    return inventory_service.list_transactions(db, item_id)
