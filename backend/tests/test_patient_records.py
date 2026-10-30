@@ -214,3 +214,294 @@ def test_get_record_with_patient_role(client, sign_in):
     assert response.json()["detail"] == (
         "You do not have permission to perform this action"
     )
+
+def test_delete_patient_record(client, db, sign_in):
+    # Create a patient in the test database
+    patient = models.Patient(
+        name="Test Patient",
+        address="123 Test Street",
+        date_of_birth=date(1995, 6, 15),
+        phone_number="520-555-0100",
+        email="test.patient@example.com"
+    )
+
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+
+    # Create a laboratory record
+    record = models.PatientRecord(
+        patient_id=patient.id,
+        test_type="Complete Blood Count (CBC)",
+        test_date=date(2026, 10, 30),
+        result="Normal",
+        status="Completed"
+    )
+
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    record_id = record.id
+
+    # Delete the laboratory record through the API
+    response = client.delete(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("manager")
+    )
+
+    # Verify successful deletion
+    assert response.status_code == 204
+
+    # Verify the record still exists in the database
+    db.expire_all()
+
+    deleted_record = db.get(models.PatientRecord, record_id)
+
+    assert deleted_record is not None
+
+    # Verify the record was marked as deleted
+    assert deleted_record.is_deleted is True
+
+    # Verify the deletion timestamp was recorded
+    assert deleted_record.deleted_at is not None
+
+def test_get_deleted_patient_record(client, db, sign_in):
+    # Create a patient
+    patient = models.Patient(
+        name="Test Patient",
+        address="123 Test Street",
+        date_of_birth=date(1995, 6, 15),
+        phone_number="520-555-0100",
+        email="test.patient@example.com"
+    )
+
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+
+    # Create a laboratory record
+    record = models.PatientRecord(
+        patient_id=patient.id,
+        test_type="Complete Blood Count (CBC)",
+        test_date=date(2026, 10, 30),
+        result="Normal",
+        status="Completed"
+    )
+
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    record_id = record.id
+
+    # Soft-delete the record
+    delete_response = client.delete(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("manager")
+    )
+
+    assert delete_response.status_code == 204
+
+    # Attempt to retrieve the deleted record
+    response = client.get(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("manager")
+    )
+
+    # Verify the deleted record cannot be retrieved
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Patient record not found"
+
+def test_update_deleted_patient_record(client, db, sign_in):
+    # Create a patient in the test database
+    patient = models.Patient(
+        name="Test Patient",
+        address="123 Test Street",
+        date_of_birth=date(1995, 6, 15),
+        phone_number="520-555-0100",
+        email="test.patient@example.com"
+    )
+
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+
+    # Create a laboratory record
+    record = models.PatientRecord(
+        patient_id=patient.id,
+        test_type="Complete Blood Count (CBC)",
+        test_date=date(2026, 10, 30),
+        result="Normal",
+        status="Completed"
+    )
+
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    record_id = record.id
+
+    # Soft-delete the record
+    delete_response = client.delete(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("manager")
+    )
+
+    assert delete_response.status_code == 204
+
+    # Attempt to update the deleted record
+    response = client.patch(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("manager"),
+        json={
+            "result": "Updated Result",
+            "status": "Reviewed"
+        }
+    )
+
+    # Verify the update is rejected
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Patient record not found"
+
+    # Verify the original data was not modified
+    db.expire_all()
+
+    deleted_record = db.get(models.PatientRecord, record_id)
+
+    assert deleted_record is not None
+    assert deleted_record.is_deleted is True
+    assert deleted_record.result == "Normal"
+    assert deleted_record.status == "Completed"
+
+def test_delete_already_deleted_patient_record(client, db, sign_in):
+    # Create a patient in the test database
+    patient = models.Patient(
+        name="Test Patient",
+        address="123 Test Street",
+        date_of_birth=date(1995, 6, 15),
+        phone_number="520-555-0100",
+        email="test.patient@example.com"
+    )
+
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+
+    # Create a laboratory record
+    record = models.PatientRecord(
+        patient_id=patient.id,
+        test_type="Complete Blood Count (CBC)",
+        test_date=date(2026, 10, 30),
+        result="Normal",
+        status="Completed"
+    )
+
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    record_id = record.id
+
+    # Soft-delete the record for the first time
+    first_response = client.delete(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("manager")
+    )
+
+    assert first_response.status_code == 204
+
+    # Save the original deletion timestamp
+    db.expire_all()
+    deleted_record = db.get(models.PatientRecord, record_id)
+    original_deleted_at = deleted_record.deleted_at
+
+    # Attempt to delete the same record again
+    second_response = client.delete(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("manager")
+    )
+
+    # Verify the second deletion is rejected
+    assert second_response.status_code == 404
+    assert second_response.json()["detail"] == "Patient record not found"
+
+    # Verify the record remains deleted
+    db.expire_all()
+    deleted_record = db.get(models.PatientRecord, record_id)
+
+    assert deleted_record is not None
+    assert deleted_record.is_deleted is True
+
+    # Verify the original deletion timestamp was not modified
+    assert deleted_record.deleted_at == original_deleted_at
+
+def test_delete_patient_record_without_authentication(client):
+    # Attempt to delete a patient record without logging in
+    response = client.delete("/api/patient-records/1")
+
+    # Verify authentication is required
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Authentication required"
+
+def test_delete_patient_record_with_patient_role(client, sign_in):
+    # Attempt to delete a patient record using a patient account
+    response = client.delete(
+        "/api/patient-records/1",
+        headers=sign_in("patient")
+    )
+
+    # Verify patients cannot delete laboratory records
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "You do not have permission to perform this action"
+    )
+
+def test_delete_patient_record_with_technician_role(client, db, sign_in):
+    # Create a patient in the test database
+    patient = models.Patient(
+        name="Test Patient",
+        address="123 Test Street",
+        date_of_birth=date(1995, 6, 15),
+        phone_number="520-555-0100",
+        email="test.patient@example.com"
+    )
+
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+
+    # Create a laboratory record
+    record = models.PatientRecord(
+        patient_id=patient.id,
+        test_type="Complete Blood Count (CBC)",
+        test_date=date(2026, 10, 30),
+        result="Normal",
+        status="Completed"
+    )
+
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    record_id = record.id
+
+    # Attempt to delete the record using a technician account
+    response = client.delete(
+        f"/api/patient-records/{record_id}",
+        headers=sign_in("technician")
+    )
+
+    # Verify technicians cannot delete patient records
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "You do not have permission to perform this action"
+    )
+
+    # Verify the record was not deleted
+    db.expire_all()
+    existing_record = db.get(models.PatientRecord, record_id)
+
+    assert existing_record is not None
+    assert existing_record.is_deleted is False
+    assert existing_record.deleted_at is None

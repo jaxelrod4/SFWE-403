@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app import schemas
 from app.services import patient_record_service
-from app.security import require_lab_staff
+from app.security import require_lab_staff, require_manager
 
 
 router = APIRouter(
@@ -37,3 +37,14 @@ def update_patient_record(
     db: Session = Depends(get_db)
 ):
     return patient_record_service.update_patient_record(db, record_id, data)
+
+@router.delete(
+    "/{record_id}",
+    status_code=204,
+    dependencies=[Depends(require_manager)]
+)
+def delete_patient_record(
+    record_id: int,
+    db: Session = Depends(get_db)
+):
+    patient_record_service.delete_patient_record(db, record_id)

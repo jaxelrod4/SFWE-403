@@ -33,11 +33,13 @@ class Patient(Base):
 class PatientRecord(Base):
     __tablename__ = "patient_records"
     id = Column(Integer, primary_key=True)
-    patient_id = Column(Integer,ForeignKey("patients.id"),nullable=False)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False)
     test_type = Column(String, nullable=False)
     test_date = Column(Date, nullable=False)
     result = Column(String, nullable=True)
     status = Column(String, nullable=False, default="Pending")
+    is_deleted = Column(Boolean, nullable=False, default=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
     patient = relationship("Patient", back_populates="records")
     
 

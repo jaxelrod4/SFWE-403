@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from datetime import datetime, timezone
 
 from app.db import models
 from app import schemas
@@ -32,14 +33,15 @@ def create_patient_record(
     return record
 
 
-def get_patient_record(
-    db: Session,
-    record_id: int
-) -> models.PatientRecord:
-
-    record = db.query(models.PatientRecord).filter(
-        models.PatientRecord.id == record_id
-    ).first()
+def get_patient_record(db: Session, record_id: int) -> models.PatientRecord:
+    record = (
+        db.query(models.PatientRecord)
+        .filter(
+            models.PatientRecord.id == record_id,
+            models.PatientRecord.is_deleted.is_(False)
+        )
+        .first()
+    )
 
     if not record:
         raise HTTPException(404, "Patient record not found")
@@ -68,3 +70,11 @@ def update_patient_record(
 
     db.refresh(record)
     return record
+
+def delete_patient_record(db: Session, record_id: int) -> None:
+    record = get_patient_record(db, record_id)
+
+    record.is_deleted = True
+    record.deleted_at = datetime.now(timezone.utc)
+
+    db.commit()
