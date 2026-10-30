@@ -5,8 +5,8 @@ from app import schemas
 from app.services import staff_service
 from app.security import require_manager
 
-router = APIRouter(prefix="/api/staff", tags=["Staff"])
-#, dependencies=[Depends(require_manager)]
+router = APIRouter(prefix="/api/staff", tags=["Staff"], dependencies=[Depends(require_manager)])
+
 
 @router.post("/", response_model=schemas.StaffOut, status_code=201)
 def create_staff(data: schemas.StaffAccountCreate, db: Session = Depends(get_db)):

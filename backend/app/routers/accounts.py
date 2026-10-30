@@ -6,9 +6,8 @@ from app.services import account_service
 from app.services import auth_service
 from app.security import require_manager
 
-router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
+router = APIRouter(prefix="/api/accounts", tags=["Accounts"], dependencies=[Depends(require_manager)])
 
-#, dependencies=[Depends(require_manager)]
 @router.post("/", response_model=schemas.UserAccountOut, status_code=201)
 def create_account(data: schemas.AccountCreate, db: Session = Depends(get_db)):
     return account_service.create_account(db, data)

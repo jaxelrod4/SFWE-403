@@ -81,6 +81,8 @@ class InventoryItem(Base):
     unit = Column(String, nullable=False)
     quantity = Column(Numeric(12, 3), nullable=False, default=0, server_default="0")
     max_quantity = Column(Integer, nullable=False)
+    expiration_date = Column(Date, nullable=True)
+    expiry_notified = Column(Boolean, nullable=False, default=False)
     __table_args__ = (CheckConstraint(
         "quantity >= 0", name ="ck_inventory_quantity_nonnegative"
     ),
