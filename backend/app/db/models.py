@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey, Numeric, CheckConstraint
+from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey, Numeric, CheckConstraint, UniqueConstraint, func
 from sqlalchemy.orm import relationship
 from app.db.database import Base
 from app.db.enums import UserRole
@@ -83,3 +83,140 @@ class InventoryItem(Base):
         "quantity >= 0", name ="ck_inventory_quantity_nonnegative"
     ),
 )
+    
+class InventoryTransaction(Base):
+    __tablename__ = "inventory_transactions"
+
+    id = Column(Integer, primary_key=True)
+
+    inventory_item_id = Column(
+        ForeignKey("inventory_items.id"),
+        nullable=False,
+        index=True
+    )
+
+    transaction_type = Column(String(30), nullable=False)
+    quantity = Column(Numeric(12, 3), nullable=False)
+    reason = Column(String(500), nullable=False)
+
+    user_id = Column(
+        ForeignKey("user_accounts.id"),
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_inventory_transaction_quantity_positive"
+        ),
+    )
+
+class LabTestDefinition(Base):
+    __tablename__ = "lab_test_definitions"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False)
+
+
+class LabTestMaterial(Base):
+    __tablename__ = "lab_test_materials"
+
+    id = Column(Integer, primary_key=True)
+
+    test_definition_id = Column(
+        ForeignKey("lab_test_definitions.id"),
+        nullable=False,
+        index=True
+    )
+    inventory_item_id = Column(
+        ForeignKey("inventory_items.id"),
+        nullable=False
+    )
+    quantity = Column(Numeric(12, 3), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "test_definition_id",
+            "inventory_item_id",
+            name="uq_lab_test_material"
+        ),
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_lab_test_material_quantity"
+        ),
+    )
+
+
+class LabTestRun(Base):
+    __tablename__ = "lab_test_runs"
+
+    id = Column(Integer, primary_key=True)
+
+    test_definition_id = Column(
+        ForeignKey("lab_test_definitions.id"),
+        nullable=False
+    )
+
+    status = Column(
+        String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending"
+    )
+
+    started_by_user_id = Column(
+        ForeignKey("user_accounts.id"),
+        nullable=True
+    )
+
+    started_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'started')",
+            name="ck_lab_test_run_status"
+        ),
+    )
+
+
+class LabTestConsumption(Base):
+    __tablename__ = "lab_test_consumption"
+
+    id = Column(Integer, primary_key=True)
+
+    test_run_id = Column(
+        ForeignKey("lab_test_runs.id"),
+        nullable=False,
+        index=True
+    )
+
+    inventory_item_id = Column(
+        ForeignKey("inventory_items.id"),
+        nullable=False
+    )
+
+    quantity = Column(Numeric(12, 3), nullable=False)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "test_run_id",
+            "inventory_item_id",
+            name="uq_lab_test_consumption"
+        ),
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_lab_test_consumption_quantity"
+        ),
+    )

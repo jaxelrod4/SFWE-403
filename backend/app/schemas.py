@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.db.enums import UserRole
 from decimal import Decimal
@@ -210,3 +210,83 @@ class PatientRecordOut(BaseModel):
     test_date: date
     result: str | None = None
     status: str
+
+
+class InventoryRemove(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    quantity: Decimal = Field(
+        gt=0,
+        max_digits=12,
+        decimal_places=3
+    )
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class InventoryTransactionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    inventory_item_id: int
+    transaction_type: str
+    quantity: Decimal
+    reason: str
+    user_id: int
+    created_at: datetime
+
+
+class LabTestMaterialInput(BaseModel):
+    inventory_item_id: int = Field(gt=0)
+    quantity: Decimal = Field(
+        gt=0,
+        max_digits=12,
+        decimal_places=3
+    )
+
+
+class LabTestDefinitionCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=100)
+    materials: list[LabTestMaterialInput] = Field(min_length=1)
+
+    @field_validator("materials")
+    @classmethod
+    def unique_materials(cls, materials):
+        item_ids = [material.inventory_item_id for material in materials]
+
+        if len(item_ids) != len(set(item_ids)):
+            raise ValueError("List each inventory item only once")
+
+        return materials
+
+
+class LabTestDefinitionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
+class LabTestRunCreate(BaseModel):
+    test_definition_id: int = Field(gt=0)
+
+
+class LabTestRunResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    test_definition_id: int
+    status: str
+    started_by_user_id: int | None
+    started_at: datetime | None
+
+
+class LabTestConsumptionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    test_run_id: int
+    inventory_item_id: int
+    quantity: Decimal
+    created_at: datetime
