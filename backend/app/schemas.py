@@ -174,3 +174,39 @@ class InventoryItemResponse(BaseModel):
     name: str
     unit: str
     quantity: Decimal
+
+class PatientRecordCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    patient_id: int = Field(gt=0)
+    test_type: str = Field(min_length=1)
+    test_date: date
+    result: str | None = None
+    status: str = Field(default="Pending", min_length=1)
+
+
+class PatientRecordUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    test_type: str | None = Field(default=None, min_length=1)
+    test_date: date | None = None
+    result: str | None = None
+    status: str | None = Field(default=None, min_length=1)
+
+    @field_validator("test_type", "test_date", "status")
+    @classmethod
+    def required_fields_not_null(cls, value):
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
+
+class PatientRecordOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    patient_id: int
+    test_type: str
+    test_date: date
+    result: str | None = None
+    status: str
