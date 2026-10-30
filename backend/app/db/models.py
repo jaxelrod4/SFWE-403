@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey, Numeric, CheckConstraint, UniqueConstraint, func
 from sqlalchemy.orm import relationship
 from app.db.database import Base
-from app.db.enums import UserRole
+from app.db.enums import UserRole, NotificationType
 
 
 class UserAccount(Base):
@@ -15,6 +15,8 @@ class UserAccount(Base):
     patient = relationship("Patient", back_populates="user_account", uselist=False)
     provider = relationship("Provider", back_populates="user_account", uselist=False)
     staff = relationship("Staff", back_populates="user_account", uselist=False)
+    notification = relationship("Notification", back_populates="user_account", cascade="all, delete-orphan")
+
 
 class Patient(Base):
     __tablename__ = "patients"
@@ -207,3 +209,13 @@ class LabTestConsumption(Base):
             name="ck_lab_test_consumption_quantity"
         ),
     )
+
+    class Notification(Base):
+        __tablename__ = "notifications"
+        id = Column(Integer, primary_key=True)
+        msg = Column(String, nullable=False)
+        notification_type = Column(Enum(NotificationType), nullable=False)
+        created_at = Column(DateTime, nullable=False, server_default=func.now())
+        is_read = Column(Boolean, nullable=False, default=False)
+        user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+        user_account = relationship("UserAccount", back_populates="notification")
