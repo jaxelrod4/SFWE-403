@@ -95,9 +95,9 @@ def remove_inventory(
             .execution_options(synchronize_session=False)
         )
 
-        result = db.execute(statement)
+        row = db.execute(statement).first()
 
-        if result.rowcount == 0:
+        if row is None:
             item = db.get(InventoryItem, item_id)
 
             if item is None:
@@ -110,7 +110,6 @@ def remove_inventory(
                 status_code=400,
                 detail="Not enough stock for this removal"
             )
-        row = result.first()
         threshold = row.max_quantity * Decimal("0.2")
         old_quantity = row.quantity + data.quantity
 

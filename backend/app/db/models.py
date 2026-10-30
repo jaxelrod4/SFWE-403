@@ -210,12 +210,12 @@ class LabTestConsumption(Base):
         ),
     )
 
-    class Notification(Base):
-        __tablename__ = "notifications"
-        id = Column(Integer, primary_key=True)
-        msg = Column(String, nullable=False)
-        notification_type = Column(Enum(NotificationType), nullable=False)
-        created_at = Column(DateTime, nullable=False, server_default=func.now())
-        is_read = Column(Boolean, nullable=False, default=False)
-        user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
-        user_account = relationship("UserAccount", back_populates="notifications")
+class Notification(Base):
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    msg = Column(String, nullable=False)
+    notification_type = Column(Enum(NotificationType), nullable=False)
+    created_at = Column(DateTime, nullable=False, server_default=func.now())
+    is_read = Column(Boolean, nullable=False, default=False)
+    user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+    user_account = relationship("UserAccount", back_populates="notifications")
