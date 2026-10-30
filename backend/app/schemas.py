@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.db.enums import UserRole
+from app.db.enums import UserRole, NotificationType
 from decimal import Decimal
 
 class PatientCreate(BaseModel):
@@ -113,9 +113,18 @@ class StaffSummary(BaseModel):
     date_of_birth: date
     phone_number: str
 
+class NotificationSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    msg: str
+    notification_type: NotificationType
+    created_at: datetime
+    is_read: bool
+    user_id: int
+
 class UserAccountOut(UserAccountSummary):
     patient: PatientSummary | None = None
     staff: StaffSummary | None = None
+    notifications: list[NotificationSummary] = []
 
 class PatientOut(PatientSummary):
     user_account: UserAccountSummary| None = None
@@ -126,11 +135,12 @@ class StaffAccountCreate(BaseModel):
     phone_number: str
     user_account: AccountCreate
     
-
 class StaffOut(StaffSummary):
     user_account: UserAccountSummary
 
-
+class NotificationOut(NotificationSummary):
+    user_account:  UserAccountSummary
+    
 class LoginRequest(BaseModel):
     email: str
     password: str = Field(min_length=1, max_length=1024)
@@ -152,7 +162,8 @@ class InventoryItemCreate(BaseModel):
 
     name: str = Field(max_length=100)
     unit: str = Field(max_length=20)
-
+    max_quantity: int = Field(gt=0)
+    expiration_date: date | None = None
     @field_validator("name", "unit")
     @classmethod
     def required_text(cls, value: str) -> str:
@@ -169,11 +180,12 @@ class InventoryReceive(BaseModel):
 
 class InventoryItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
     id: int
     name: str
     unit: str
     quantity: Decimal
+    max_quantity: int 
+    expiration_date: date | None = None
 
 class PatientRecordCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)

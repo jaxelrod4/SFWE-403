@@ -29,6 +29,7 @@ def list_accounts(db: Session) -> list[models.UserAccount]:
             .options(joinedload(models.UserAccount.patient))
             .options(joinedload(models.UserAccount.provider))
             .options(joinedload(models.UserAccount.staff))
+            .options(joinedload(models.UserAccount.notifications))
             .all()
         )
     return accounts
@@ -36,9 +37,10 @@ def list_accounts(db: Session) -> list[models.UserAccount]:
 def get_account(db: Session, account_id: int) -> models.UserAccount:
     account = (
         db.query(models.UserAccount)
-        .options(joinedload(models.UserAccount.provider))
+        #.options(joinedload(models.UserAccount.provider))
         .options(joinedload(models.UserAccount.patient))
         .options(joinedload(models.UserAccount.staff))
+        .options(joinedload(models.UserAccount.notifications))
         .filter(models.UserAccount.id == account_id)
         .first()
     )
