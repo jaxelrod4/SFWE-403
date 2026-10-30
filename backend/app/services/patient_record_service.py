@@ -1,0 +1,80 @@
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from datetime import datetime, timezone
+
+from app.db import models
+from app import schemas
+
+
+def create_patient_record(
+    db: Session,
+    data: schemas.PatientRecordCreate
+) -> models.PatientRecord:
+
+    patient = db.query(models.Patient).filter(
+        models.Patient.id == data.patient_id
+    ).first()
+
+    if not patient:
+        raise HTTPException(404, "Patient not found")
+
+    record = models.PatientRecord(**data.model_dump())
+
+    db.add(record)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Unable to create patient record")
+
+    db.refresh(record)
+    return record
+
+
+def get_patient_record(db: Session, record_id: int) -> models.PatientRecord:
+    record = (
+        db.query(models.PatientRecord)
+        .filter(
+            models.PatientRecord.id == record_id,
+            models.PatientRecord.is_deleted.is_(False)
+        )
+        .first()
+    )
+
+    if not record:
+        raise HTTPException(404, "Patient record not found")
+
+    return record
+
+
+def update_patient_record(
+    db: Session,
+    record_id: int,
+    data: schemas.PatientRecordUpdate
+) -> models.PatientRecord:
+
+    record = get_patient_record(db, record_id)
+
+    update_data = data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(record, field, value)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Unable to update patient record")
+
+    db.refresh(record)
+    return record
+
+def delete_patient_record(db: Session, record_id: int) -> None:
+    record = get_patient_record(db, record_id)
+
+    record.is_deleted = True
+    record.deleted_at = datetime.now(timezone.utc)
+
+    db.commit()

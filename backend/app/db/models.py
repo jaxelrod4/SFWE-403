@@ -28,6 +28,19 @@ class Patient(Base):
     date_of_birth = Column(Date, nullable=False)
     phone_number = Column(String)
     user_account = relationship("UserAccount", back_populates="patient")
+    records = relationship("PatientRecord", back_populates="patient")
+
+class PatientRecord(Base):
+    __tablename__ = "patient_records"
+    id = Column(Integer, primary_key=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False)
+    test_type = Column(String, nullable=False)
+    test_date = Column(Date, nullable=False)
+    result = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="Pending")
+    is_deleted = Column(Boolean, nullable=False, default=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    patient = relationship("Patient", back_populates="records")
     
 
 class Provider(Base):
