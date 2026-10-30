@@ -152,7 +152,7 @@ class InventoryItemCreate(BaseModel):
 
     name: str = Field(max_length=100)
     unit: str = Field(max_length=20)
-
+    max_quantity: int = Field(gt=0)
     @field_validator("name", "unit")
     @classmethod
     def required_text(cls, value: str) -> str:
@@ -174,6 +174,7 @@ class InventoryItemResponse(BaseModel):
     name: str
     unit: str
     quantity: Decimal
+    max_quantity: int 
 
 class InventoryRemove(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)

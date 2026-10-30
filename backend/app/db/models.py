@@ -15,7 +15,7 @@ class UserAccount(Base):
     patient = relationship("Patient", back_populates="user_account", uselist=False)
     provider = relationship("Provider", back_populates="user_account", uselist=False)
     staff = relationship("Staff", back_populates="user_account", uselist=False)
-    notification = relationship("Notification", back_populates="user_account", cascade="all, delete-orphan")
+    notifications = relationship("Notification", back_populates="user_account", cascade="all, delete-orphan")
 
 
 class Patient(Base):
@@ -67,7 +67,7 @@ class InventoryItem(Base):
     name = Column(String, nullable=False)
     unit = Column(String, nullable=False)
     quantity = Column(Numeric(12, 3), nullable=False, default=0, server_default="0")
-
+    max_quantity = Column(Integer, nullable=False)
     __table_args__ = (CheckConstraint(
         "quantity >= 0", name ="ck_inventory_quantity_nonnegative"
     ),
@@ -218,4 +218,4 @@ class LabTestConsumption(Base):
         created_at = Column(DateTime, nullable=False, server_default=func.now())
         is_read = Column(Boolean, nullable=False, default=False)
         user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
-        user_account = relationship("UserAccount", back_populates="notification")
+        user_account = relationship("UserAccount", back_populates="notifications")

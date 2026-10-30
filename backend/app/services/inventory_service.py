@@ -4,6 +4,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from app import schemas
 from app.db.models import InventoryItem, InventoryTransaction
+from app.services import notification_service
+from app.db.enums import NotificationType, UserRole
 
 MAX_QUANTITY = Decimal("999999999.999")
 
@@ -11,7 +13,8 @@ def create_item(db: Session,data: schemas.InventoryItemCreate):
     item = InventoryItem(
         name=data.name,
         unit=data.unit,
-        quantity=Decimal("0")
+        quantity=Decimal("0"),
+        max_quantity=data.max_quantity
     )
     try:
         db.add(item)
@@ -86,6 +89,9 @@ def remove_inventory(
             .values(
                 quantity=InventoryItem.quantity - data.quantity
             )
+            .returning(
+                InventoryItem.name, InventoryItem.quantity, InventoryItem.max_quantity
+            )
             .execution_options(synchronize_session=False)
         )
 
@@ -104,6 +110,13 @@ def remove_inventory(
                 status_code=400,
                 detail="Not enough stock for this removal"
             )
+        row = result.first()
+        threshold = row.max_quantity * Decimal("0.2")
+        old_quantity = row.quantity + data.quantity
+
+        # only notify when this removal crosses the threshold
+        if old_quantity >= threshold and row.quantity < threshold:
+            notification_service.notify_role(db, f"{row.name} is low on stock", NotificationType.low_inventory, UserRole.manager)
 
         transaction = InventoryTransaction(
             inventory_item_id=item_id,
