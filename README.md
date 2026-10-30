@@ -2,7 +2,80 @@
 
 Clinical Laboratory Management System backend: FastAPI, SQLAlchemy, PostgreSQL,
 and bcrypt. Routers handle HTTP requests; services contain database logic.
-The frontend directory is a placeholder. Use Swagger UI to demonstrate these stories.
+The frontend provides a limited demo workspace at http://localhost:3000.
+Swagger UI remains available at http://localhost:8000/docs.
+
+## Demo frontend
+
+See the [frontend walkthrough](frontend/README.md) for the demo sequence,
+file responsibilities, and a step-by-step explanation of a request.
+The [Word user and code guide](frontend/docs/CLMS-Frontend-Guide.docx) and its
+[GitHub-readable version](frontend/docs/frontend-guide.md) cover the same workflows
+in presentation order, with code examples and troubleshooting.
+
+With Docker Desktop running, start the workspace from the repository root:
+
+```powershell
+docker compose up -d --build frontend
+```
+
+This also starts the database and backend. For an existing database, first run the
+migration described below. Open [the demo workspace](http://localhost:3000) and
+sign in with an existing manager-created account. A first login opens the required
+password-change form; sign in again afterward. Tokens are stored in this tab's
+session storage and removed on logout. Server permissions remain authoritative.
+
+**Open the localhost URL, not `frontend/public/index.html` directly.** A `file://`
+page does not serve the scripts at their root paths or forward requests to FastAPI.
+If no manager exists yet, run the bootstrap command in the backend setup below.
+
+The workspace includes patients (create, view, update, optional linked credentials),
+inventory (create items, receive supplies, remove quantities with reasons, removal
+history), test definitions and runs (start runs and view material usage), and
+manager controls (staff creation, standalone accounts, account unlocking).
+The Request activity panel shows the last 40 requests with passwords and tokens
+redacted. Test runs and assay definitions shown in the UI are those opened or
+created in the current browser session; enter an existing ID to open another run.
+
+Choose **Explore sample workspace** to rehearse with labeled in-memory sample
+records. Sample requests are simulated and never contact the backend. Changes are
+discarded when you leave or reload sample mode. Sample mode does not validate all
+backend rules; use a live login to demonstrate authentication and permissions.
+
+The frontend is plain HTML, CSS, and JavaScript with no build dependencies. Nginx
+proxies its API requests to the backend, so no CORS change is needed. To develop
+without rebuilding Docker, keep the backend running on port 8000 and run:
+
+```powershell
+cd frontend
+npm start
+```
+
+Stop the Docker frontend first if it already occupies port 3000. The development
+server binds to loopback only. Optional `PORT` and `CLMS_API_URL` environment
+variables change its port and upstream API. Run `npm run check` for syntax checks.
+Rebuild the Docker frontend after changing files in `frontend/public`.
+
+### Frontend code layout
+
+The scripts are loaded in order with `defer` in `frontend/public/index.html`.
+They share a single `appState` object and use named functions with a simple
+button-action switch. No frontend build or package installation is required.
+
+| File under `frontend/` | Purpose |
+| --- | --- |
+| `public/app.js` | Startup, navigation, login/logout, and event handlers |
+| `public/js/state.js` | Current user, selected screen, loaded records, and role helpers |
+| `public/js/api.js` | HTTP requests, token headers, error messages, and data refresh |
+| `public/js/pages.js` | Login layout, navigation, and one HTML function per screen |
+| `public/js/forms.js` | Form display and named save functions such as `savePatient()` |
+| `public/js/helpers.js` | Shared inputs, dialogs, tables, formatting, and messages |
+| `public/js/sample-data.js` | Browser-only sample records and simulated requests |
+| `public/styles.css` | Colors, layout, controls, and responsive styles |
+
+Follow a patient creation request through `handleAction()` → `openPatientForm()` →
+`savePatient()` → `sendRequest()` → FastAPI → `refreshPageData()` → `renderPage()`.
+The backend remains responsible for validation, permissions, and database writes.
 
 ## Task handoff guide
 
@@ -47,8 +120,8 @@ functions, then log in again and authorize with the new token.
 Patient creation follows ConOps 6.1.4. Authentication follows 6.2.1-6.2.7.
 Email is the login identifier, matching the existing account model. A patient record
 can exist without login credentials, matching the existing nullable `user_id` design.
-The patient update/delete workflows, full GUI, and transaction audit reporting are
-outside these three story implementations.
+Patient creation and updates are available through the demo frontend. Patient
+deletion and transaction audit reporting remain outside this implementation.
 
 ### Authentication
 
