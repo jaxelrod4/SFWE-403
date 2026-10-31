@@ -65,6 +65,7 @@ class InventoryItem(Base):
     name = Column(String, nullable=False)
     unit = Column(String, nullable=False)
     quantity = Column(Numeric(12, 3), nullable=False, default=0, server_default="0")
+    expiration_date = Column(Date, nullable=True)
 
     __table_args__ = (CheckConstraint(
         "quantity >= 0", name ="ck_inventory_quantity_nonnegative"
