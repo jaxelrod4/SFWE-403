@@ -162,8 +162,9 @@ class InventoryItemCreate(BaseModel):
 
     name: str = Field(max_length=100)
     unit: str = Field(max_length=20)
-    max_quantity: int = Field(gt=0)
     expiration_date: date | None = None
+
+    max_quantity: int = Field(gt=0)
     @field_validator("name", "unit")
     @classmethod
     def required_text(cls, value: str) -> str:
@@ -177,6 +178,7 @@ class InventoryReceive(BaseModel):
         max_digits=12,
         decimal_places=3
     )
+    expiration_date: date | None = None
 
 class InventoryItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -184,8 +186,9 @@ class InventoryItemResponse(BaseModel):
     name: str
     unit: str
     quantity: Decimal
-    max_quantity: int 
     expiration_date: date | None = None
+
+    max_quantity: int 
 
 class PatientRecordCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -301,4 +304,36 @@ class LabTestConsumptionResponse(BaseModel):
     test_run_id: int
     inventory_item_id: int
     quantity: Decimal
+    created_at: datetime
+
+
+class ReagentAvailabilityResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    unit: str
+    quantity: Decimal
+    expiration_date: date | None = None
+    is_expired: bool
+    is_available: bool
+
+
+class SupplyOrderCreate(BaseModel):
+    inventory_item_id: int = Field(gt=0)
+    quantity: Decimal = Field(
+        gt=0,
+        max_digits=12,
+        decimal_places=3
+    )
+
+
+class SupplyOrderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    inventory_item_id: int
+    quantity: Decimal
+    status: str
+    ordered_by_user_id: int
     created_at: datetime

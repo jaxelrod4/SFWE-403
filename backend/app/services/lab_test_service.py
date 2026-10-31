@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app import schemas
 from app.db.models import InventoryItem, LabTestDefinition, LabTestMaterial, LabTestRun, LabTestConsumption
+from datetime import date
 
 
 
@@ -123,7 +124,24 @@ def start_run(db: Session, run_id: int, user_id: int):
                 detail="This test has no material requirements"
             )
 
+        today = date.today()
         for material in materials:
+            item = db.get(InventoryItem, material.inventory_item_id)
+            if item is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Inventory item {material.inventory_item_id} not found"
+                )
+
+            if item.expiration_date is not None and item.expiration_date < today:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"Warning: Inventory item {item.id} ({item.name}) expired on "
+                        f"{item.expiration_date} and is blocked from use"
+                    )
+                )
+            
             result = db.execute(
                 update(InventoryItem)
                 .where(

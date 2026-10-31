@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+﻿from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app import schemas
@@ -43,7 +43,6 @@ def remove_inventory(
         user_id=manager.id
     )
 
-
 @router.get(
     "/{item_id}/transactions",
     response_model=list[schemas.InventoryTransactionResponse]
@@ -53,3 +52,29 @@ def list_transactions(
     db: Session = Depends(get_db)
 ):
     return inventory_service.list_transactions(db, item_id)
+
+@router.get(
+    "/availability",
+    response_model=list[schemas.ReagentAvailabilityResponse]
+)
+def check_reagent_availability(
+    item_id: int | None = Query(default=None),
+    db: Session = Depends(get_db)
+):
+    return inventory_service.check_availability(db, item_id=item_id)
+
+@router.post(
+    "/orders",
+    response_model=schemas.SupplyOrderResponse,
+    status_code=201
+)
+def order_new_supplies(
+    data: schemas.SupplyOrderCreate,
+    db: Session = Depends(get_db),
+    manager=Depends(require_manager)
+):
+    return inventory_service.create_supply_order(
+        db,
+        data,
+        user_id=manager.id
+    )
