@@ -8,3 +8,8 @@ class UserRole(str, enum.Enum):
     cashier = "cashier"
     patient = "patient"
     provider = "provider"
+
+
+class NotificationType(str, enum.Enum):
+    low_inventory = "low_inventory"
+    stock_expiring = "stock_expiring"

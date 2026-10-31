@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.db.enums import UserRole
+from app.db.enums import UserRole, NotificationType
 from decimal import Decimal
 
 class PatientCreate(BaseModel):
@@ -113,9 +113,18 @@ class StaffSummary(BaseModel):
     date_of_birth: date
     phone_number: str
 
+class NotificationSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    msg: str
+    notification_type: NotificationType
+    created_at: datetime
+    is_read: bool
+    user_id: int
+
 class UserAccountOut(UserAccountSummary):
     patient: PatientSummary | None = None
     staff: StaffSummary | None = None
+    notifications: list[NotificationSummary] = []
 
 class PatientOut(PatientSummary):
     user_account: UserAccountSummary| None = None
@@ -126,11 +135,12 @@ class StaffAccountCreate(BaseModel):
     phone_number: str
     user_account: AccountCreate
     
-
 class StaffOut(StaffSummary):
     user_account: UserAccountSummary
 
-
+class NotificationOut(NotificationSummary):
+    user_account:  UserAccountSummary
+    
 class LoginRequest(BaseModel):
     email: str
     password: str = Field(min_length=1, max_length=1024)
@@ -154,6 +164,7 @@ class InventoryItemCreate(BaseModel):
     unit: str = Field(max_length=20)
     expiration_date: date | None = None
 
+    max_quantity: int = Field(gt=0)
     @field_validator("name", "unit")
     @classmethod
     def required_text(cls, value: str) -> str:
@@ -171,12 +182,49 @@ class InventoryReceive(BaseModel):
 
 class InventoryItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
     id: int
     name: str
     unit: str
     quantity: Decimal
     expiration_date: date | None = None
+
+    max_quantity: int 
+
+class PatientRecordCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    patient_id: int = Field(gt=0)
+    test_type: str = Field(min_length=1)
+    test_date: date
+    result: str | None = None
+    status: str = Field(default="Pending", min_length=1)
+
+
+class PatientRecordUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    test_type: str | None = Field(default=None, min_length=1)
+    test_date: date | None = None
+    result: str | None = None
+    status: str | None = Field(default=None, min_length=1)
+
+    @field_validator("test_type", "test_date", "status")
+    @classmethod
+    def required_fields_not_null(cls, value):
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
+
+class PatientRecordOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    patient_id: int
+    test_type: str
+    test_date: date
+    result: str | None = None
+    status: str
 
 
 class InventoryRemove(BaseModel):
@@ -200,6 +248,7 @@ class InventoryTransactionResponse(BaseModel):
     reason: str
     user_id: int
     created_at: datetime
+
 
 class LabTestMaterialInput(BaseModel):
     inventory_item_id: int = Field(gt=0)
