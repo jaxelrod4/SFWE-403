@@ -207,3 +207,41 @@ class LabTestConsumption(Base):
             name="ck_lab_test_consumption_quantity"
         ),
     )
+
+class SupplyOrder(Base):
+    __tablename__ = "supply_orders"
+
+    id = Column(Integer, primary_key=True)
+
+    inventory_item_id = Column(
+        ForeignKey("inventory_items.id"),
+        nullable=False,
+        index=True
+    )
+
+    quantity = Column(Numeric(12, 3), nullable=False)
+
+    status = Column(
+        String(20),
+        nullable=False,
+        default="ordered",
+        server_default="ordered"
+    )
+
+    ordered_by_user_id = Column(
+        ForeignKey("user_accounts.id"),
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_supply_order_quantity_positive"
+        ),
+    )
