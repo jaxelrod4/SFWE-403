@@ -80,8 +80,6 @@ class InventoryItem(Base):
     name = Column(String, nullable=False)
     unit = Column(String, nullable=False)
     quantity = Column(Numeric(12, 3), nullable=False, default=0, server_default="0")
-    expiration_date = Column(Date, nullable=True)
-
     max_quantity = Column(Integer, nullable=False)
     expiration_date = Column(Date, nullable=True)
     expiry_notified = Column(Boolean, nullable=False, default=False)

@@ -45,7 +45,7 @@ On a new account's first login, the password form opens automatically. Replace t
 3. Click View to inspect the full details. Click Edit, change the phone number, and click Update patient. Show the updated value in the directory.
 4. For an optional patient login, create a second profile and select Create a patient login too. Enter a login email and temporary password. The backend creates the profile and credentials together, with the patient role.
 
-The creation endpoint is POST /api/patients/. Viewing one record uses GET /api/patients/{patient_id}; saving changes uses PATCH /api/patients/{patient_id}. Patient deletion is not implemented and has no button in this frontend.
+The creation endpoint is POST /api/patients/. Viewing one profile uses GET /api/patients/{patient_id}; saving changes uses PATCH /api/patients/{patient_id}. Profile deletion is separate from test-record deletion. The new Patient records page manages the patient's test results and supports manager soft deletion of those records.
 
 For a live error demonstration, submit a future birth date or a duplicate linked login email. The backend rejects the request and the form shows its message. A duplicate login rolls back the linked creation so it does not leave a partial patient record. A profile email alone does not create credentials.
 
@@ -63,7 +63,7 @@ Receiving calls POST /api/inventory/{item_id}/receive. Removing calls POST /api/
 
 Code to show: public/js/forms.js, openMaterialForm(), saveMaterial(), openInventoryForm(), and openRecordDetails(); public/js/pages.js, getInventoryHtml().
 
-The overview chart displays item quantities with their units. Its bars do not indicate stock health. This frontend does not add low-stock thresholds, expiry tracking, expiry blocking, or supply ordering to the API. Live changes persist, so use demonstration records when presenting to the team.
+The overview chart displays item quantities with their units. Its bars do not indicate stock health. The updated Inventory screen includes capacity, expiry, availability, and supply orders. Enter capacity 100 when creating the demo material. Removing 2 from 20 crosses below the 20% threshold and creates a manager notification. Live changes persist, so use demonstration records when presenting to the team.
 
 <!-- pagebreak -->
 
@@ -103,7 +103,8 @@ Read public/app.js first. It connects the user interface to named functions. The
 | public/app.js | Starts the app; handles clicks, navigation, form events, login, and logout. |
 | public/js/state.js | Holds the current account, page, record lists, and role helper functions. |
 | public/js/api.js | Sends requests, adds authentication headers, handles errors, and refreshes data. |
-| public/js/pages.js | Builds the login layout and HTML for Overview, Patients, Inventory, Test runs, and Team. |
+| public/js/pages.js | Builds the login layout and HTML for Overview, Patients, Inventory, Test runs, and Team, and selects the Patient records screen. |
+| public/js/release-features.js | Builds patient test-record forms, soft deletion, supply orders, availability labels, and manager notifications. |
 | public/js/forms.js | Opens forms and contains named saving functions for each feature. |
 | public/js/helpers.js | Shares inputs, dialog layout, tables, text formatting, safe HTML escaping, and messages. |
 | public/js/sample-data.js | Supplies browser-only practice records and simulated API responses. |

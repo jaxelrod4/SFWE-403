@@ -4,23 +4,26 @@ This is a limited demo frontend written with HTML, CSS, and JavaScript. It lets
 the team demonstrate the existing FastAPI endpoints without entering JSON in
 Swagger for every action.
 
-For a presentation-ready reference, use the [Word user and code guide](docs/CLMS-Frontend-Guide.docx)
-or the [full guide on GitHub](docs/frontend-guide.md). It includes the screen
+Use the [current frontend guide](docs/frontend-guide.md). It includes the screen
 walkthrough, file map, request flow, JavaScript explanations, and troubleshooting.
 
 ## Start and use the demo
 
 1. Start Docker Desktop and wait for its engine to be ready.
-2. From the repository root, run `docker compose up -d --build frontend`.
-3. Open http://localhost:3000.
-4. Choose **Explore sample workspace** to practice with browser-only sample data,
+2. For an existing database, run `docker compose up -d db`, then
+   `docker compose run --build --rm backend python -m app.migrate`.
+   Existing materials receive a capacity of 100 for compatibility; review that
+   value before relying on low-stock thresholds for those materials.
+3. Run `docker compose up -d --build backend frontend`.
+4. Open http://localhost:3000.
+5. Choose **Explore sample workspace** to practice with browser-only sample data,
    or enter your real manager account credentials to use the API.
 
 Open the localhost URL in a browser. Do not double-click `public/index.html` or
 open its `file://` URL: its script paths and API requests require the web server.
 If you only see a blank page, check the address before changing the code.
 
-Use a manager login to demonstrate all five screens. Other roles see only the
+Use a manager login to demonstrate all six screens. Other roles see only the
 functions they may use. The backend checks permissions even if someone changes
 the browser code. For a new account, replace its temporary password when prompted,
 then sign in again. Existing setup and manager bootstrap instructions are in the
@@ -37,13 +40,17 @@ actual authentication, validation, or permission rules.
 2. **Patients**: click New patient, fill in the required fields, and create a
    profile. Use View, then Edit to update its phone number. Optional linked login
    fields create patient credentials in the same request.
-3. **Inventory**: create a material, such as Demo reagent with unit mL. Receive 20.
+3. **Patient records**: create a test record using a patient ID, update its result,
+   then demonstrate manager soft deletion. The patient profile stays intact.
+4. **Inventory**: create Demo reagent with unit mL, capacity 100, and an expiry
+   date in the future. Receive 20. Order supplies to record a request without
+   changing stock. Removal below 20 generates a low-stock notification.
    Remove 2 with a reason, then open History. Show the remaining quantity and the
    recorded removal. Live changes persist, so use demonstration records.
-4. **Test runs**: click Define assay. Give it a name and select the material with a
+5. **Test runs**: click Define assay. Give it a name and select the material with a
    requirement of 1. Create a new run using the returned definition ID. Start the
    run, then click View usage. Starting consumes its required materials once.
-5. **Team and access**: show staff profiles and login accounts. Managers can add
+6. **Team and access**: show staff profiles and login accounts. Managers can add
    staff, create standalone credentials, and unlock an account. An account ID is
    different from a staff or patient ID. The API does not expose lock state, so the
    screen does not claim to show which accounts are locked.
@@ -168,3 +175,28 @@ function, each form reads inputs into an object, and one request function sends
 that object to FastAPI. The backend handles validation, permissions, and database
 changes. After a successful request, the frontend reloads the relevant records
 and redraws the screen. Sample mode is separate and is only for rehearsal.
+
+## New release controls
+
+`public/js/release-features.js` contains patient test records, supply orders,
+availability labels, and the notifications dialog. It uses the existing shared
+request function and modal/table helpers. The `records` page allows lab staff to
+create, open by ID, and edit records. Only managers can delete them. Deletion hides
+the test record from normal API access without deleting the patient profile.
+
+Inventory now requires a positive integer `max_quantity`. The backend uses 20%
+of that value as its low-stock threshold, not as a hard storage limit. Availability
+comes from `GET /api/inventory/availability`. Expired materials are blocked when a
+test run starts. Receiving may replace the item's single expiry date; separate
+lots are not supported. An order is an internal record, not a supplier payment or
+automatic delivery.
+
+Managers open Notifications in the header. It reads their own account via
+`GET /api/accounts/{account_id}`. Low-stock messages trigger on a removal crossing
+below the threshold. Expiry checks run on backend startup and at 6 AM Phoenix time.
+Newly dated materials may need the next check before their message appears.
+There is no mark-as-read API exposed by the merged backend.
+
+Patient records, orders, and runs displayed by the demo are session-scoped lists.
+The backend persists their changes; it does not expose list-all endpoints for
+these resources. Keep returned IDs to reopen records and runs after reloading.

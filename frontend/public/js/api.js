@@ -45,6 +45,9 @@ function resetSession() {
   appState.currentPage = "overview";
   appState.patients = [];
   appState.inventoryItems = [];
+  appState.availability = [];
+  appState.patientRecords = [];
+  appState.supplyOrders = [];
   appState.staffMembers = [];
   appState.accounts = [];
   appState.testDefinitions = [];
@@ -161,12 +164,25 @@ async function refreshPageData() {
   const page = appState.currentPage;
 
   try {
+    appState.currentUser = await sendRequest("GET", "/api/auth/me");
     if (isLabStaff() && (page === "overview" || page === "patients")) {
       appState.patients = await sendRequest("GET", "/api/patients/");
+    }
+    if (isLabStaff() && page === "records") {
+      for (const record of [...appState.patientRecords]) {
+        try {
+          rememberPatientRecord(await sendRequest("GET", "/api/patient-records/" + record.id));
+        } catch (error) {
+          const lastRequest = appState.requestHistory[0];
+          if (lastRequest.status !== 404) throw error;
+          appState.patientRecords = appState.patientRecords.filter((item) => item.id !== record.id);
+        }
+      }
     }
     if (isManager()) {
       if (page === "overview" || page === "inventory" || page === "tests") {
         appState.inventoryItems = await sendRequest("GET", "/api/inventory/");
+        appState.availability = await sendRequest("GET", "/api/inventory/availability");
       }
       if (page === "overview" || page === "access") {
         appState.staffMembers = await sendRequest("GET", "/api/staff/");

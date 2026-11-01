@@ -12,6 +12,7 @@ const files = [
   "public/js/api.js",
   "public/js/pages.js",
   "public/js/forms.js",
+  "public/js/release-features.js",
   "public/app.js",
 ];
 

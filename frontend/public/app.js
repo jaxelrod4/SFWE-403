@@ -50,6 +50,21 @@ async function handleAction(action, button) {
     case "password":
       openPasswordForm();
       break;
+    case "notifications":
+      await openNotifications();
+      break;
+    case "record-new":
+      openPatientRecordForm();
+      break;
+    case "record-edit":
+      openPatientRecordForm(await sendRequest("GET", "/api/patient-records/" + recordId));
+      break;
+    case "record-delete":
+      openDeletePatientRecord(recordId);
+      break;
+    case "order":
+      openSupplyOrderForm(recordId);
+      break;
     case "patient-new":
       openPatientForm();
       break;
@@ -157,6 +172,10 @@ async function handlePageForm(event) {
       const runId = Number(form.elements.id.value);
       const run = await sendRequest("GET", "/api/lab-tests/runs/" + runId);
       rememberTestRun(run);
+      renderPage();
+    } else if (form.id === "find-record") {
+      const record = await sendRequest("GET", "/api/patient-records/" + Number(form.elements.id.value));
+      rememberPatientRecord(record);
       renderPage();
     }
   } catch (error) {

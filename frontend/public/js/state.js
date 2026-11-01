@@ -9,6 +9,9 @@ const appState = {
   loading: false,
   patients: [],
   inventoryItems: [],
+  availability: [],
+  patientRecords: [],
+  supplyOrders: [],
   accounts: [],
   staffMembers: [],
   testDefinitions: [],
@@ -33,6 +36,6 @@ function isLabStaff() {
 }
 function canAccess(page) {
   if (page === "overview") return true;
-  if (page === "patients") return isLabStaff();
+  if (page === "patients" || page === "records") return isLabStaff();
   return isManager();
 }

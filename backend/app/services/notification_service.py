@@ -44,7 +44,7 @@ def notify_role(db: Session, msg: str, notification_type: NotificationType, role
 def get_for_user(db: Session, user_id: int, unread_only: bool = False):
     q = db.query(models.Notification).filter(models.Notification.user_id == user_id)
     if unread_only:
-        q = q.filter(models.Notification.is_read == false)
+        q = q.filter(models.Notification.is_read.is_(False))
     return q.order_by(models.Notification.created_at.desc()).all()
 
 def mark_as_read(db: Session, user_id: int, notification_id: int):

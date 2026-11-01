@@ -89,6 +89,8 @@ function startSampleMode() {
       },
     ],
     history: [],
+    records: [],
+    orders: [],
     definitions: [
       {
         id: 1,
@@ -102,6 +104,11 @@ function startSampleMode() {
     runs: [],
     usage: [],
   };
+  for (const item of sampleDB.items) {
+    item.max_quantity = 500;
+    item.expiration_date = null;
+  }
+  sampleDB.accounts[0].notifications = [];
   appState.currentUser = sampleDB.accounts[0];
   appState.testDefinitions = structuredClone(sampleDB.definitions);
   renderWorkspace();
@@ -111,7 +118,34 @@ function getSampleResponse(method, path, body = {}) {
   const ok = (data, status = 200) => ({ status, data: structuredClone(data) }),
     fail = (detail, status = 400) => ok({ detail }, status);
   const next = (rows) => Math.max(...rows.map((x) => x.id), 0) + 1;
+  if (path === "/api/patient-records/" && method === "POST") {
+    if (!sampleDB.patients.some((patient) => patient.id === body.patient_id)) return fail("Patient not found", 404);
+    const record = {...body, id: next(sampleDB.records)};
+    sampleDB.records.push(record);
+    return ok(record, 201);
+  }
+  const recordMatch = path.match(/^\/api\/patient-records\/(\d+)$/);
+  if (recordMatch) {
+    const record = sampleDB.records.find((record) => record.id === Number(recordMatch[1]) && !record.is_deleted);
+    if (!record) return fail("Patient record not found", 404);
+    if (method === "DELETE") {record.is_deleted = true; return ok(null, 204);}
+    if (method === "PATCH") Object.assign(record, body);
+    return ok(record);
+  }
+  if (path === "/api/inventory/availability") {
+    return ok(sampleDB.items.map((item) => {
+      const expired = Boolean(item.expiration_date && item.expiration_date < new Date().toLocaleDateString("en-CA"));
+      return {...item, is_expired: expired, is_available: Number(item.quantity) > 0 && !expired};
+    }));
+  }
+  if (path === "/api/inventory/orders" && method === "POST") {
+    if (!sampleDB.items.some((item) => item.id === body.inventory_item_id)) return fail("Inventory item not found", 404);
+    const order = {...body, id: next(sampleDB.orders), status: "ordered", created_at: new Date().toISOString()};
+    sampleDB.orders.push(order);
+    return ok(order, 201);
+  }
   if (path === "/api/auth/me") return ok(appState.currentUser);
+  if (path === "/api/accounts/" + appState.currentUser.id && method === "GET") return ok(appState.currentUser);
   if (path === "/api/auth/change-password")
     return body.password === body.current_password
       ? fail("Choose a different password", 422)
@@ -166,11 +200,16 @@ function getSampleResponse(method, path, body = {}) {
         sampleDB.history.filter((x) => x.inventory_item_id === item.id),
       );
     const quantity = Number(body.quantity);
+    const oldQuantity = Number(item.quantity);
     if (match[2] === "remove" && Number(item.quantity) < quantity)
       return fail("Not enough stock for this removal");
     item.quantity = (
       Number(item.quantity) + (match[2] === "receive" ? quantity : -quantity)
     ).toFixed(3);
+    if (body.expiration_date) item.expiration_date = body.expiration_date;
+    if (match[2] === "remove" && oldQuantity >= item.max_quantity * 0.2 && Number(item.quantity) < item.max_quantity * 0.2) {
+      appState.currentUser.notifications.push({msg: item.name + " is low on stock", notification_type: "low_inventory", created_at: new Date().toISOString()});
+    }
     if (match[2] === "remove")
       sampleDB.history.unshift({
         id: next(sampleDB.history),
@@ -239,6 +278,11 @@ function getSampleResponse(method, path, body = {}) {
       const materials = sampleDB.definitions.find(
         (x) => x.id === run.test_definition_id,
       ).materials;
+      const expiredMaterial = materials.find((material) => {
+        const item = sampleDB.items.find((item) => item.id === material.inventory_item_id);
+        return item?.expiration_date && item.expiration_date < new Date().toLocaleDateString("en-CA");
+      });
+      if (expiredMaterial) return fail("Expired material is blocked from use");
       const insufficient = materials.find(
         (x) =>
           Number(

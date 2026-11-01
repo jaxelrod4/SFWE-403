@@ -1497,3 +1497,12 @@ tbody tr:hover {
     transition: none !important;
   }
 }
+/* Keep the record lookup form readable beside its heading. */
+.inline-form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.inline-form .field { margin: 0; }
+.row-actions { flex-wrap: wrap; }

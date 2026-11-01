@@ -315,6 +315,8 @@ function openMaterialForm() {
       true,
       'placeholder="e.g. mL, kits, units" maxlength="20"',
     ) +
+    createInput("max_quantity", "Maximum stock quantity", "number", 100, true, 'min="1" step="1" max="2147483647"') +
+    createInput("expiration_date", "Expiration date", "date") +
     renderFormButtons("Create material");
   showDialog(
     "Meet your next material.",
@@ -328,6 +330,8 @@ async function saveMaterial(form) {
   const material = {
     name: form.elements.name.value,
     unit: form.elements.unit.value,
+    max_quantity: Number(form.elements.max_quantity.value),
+    expiration_date: form.elements.expiration_date.value || null,
   };
   await sendRequest("POST", "/api/inventory/", material);
   closeDialog();
@@ -358,6 +362,10 @@ function openInventoryForm(itemId, action) {
       ></textarea>
     </div>`;
   }
+  if (receivingSupplies) {
+    fields += createInput("expiration_date", "Expiration date (optional replacement)", "date");
+    fields += '<p class="note">Leave the date blank to keep the existing expiry. This item has one expiry date, not separate lots.</p>';
+  }
   fields += renderFormButtons(
     receivingSupplies ? "Receive supplies" : "Remove quantity",
   );
@@ -374,6 +382,9 @@ function openInventoryForm(itemId, action) {
     async function saveInventoryChange(form) {
       const change = { quantity: form.elements.quantity.value };
       if (!receivingSupplies) change.reason = form.elements.reason.value;
+      if (receivingSupplies && form.elements.expiration_date.value) {
+        change.expiration_date = form.elements.expiration_date.value;
+      }
       await sendRequest(
         "POST",
         "/api/inventory/" + itemId + "/" + action,

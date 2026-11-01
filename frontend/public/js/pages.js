@@ -76,6 +76,7 @@ function renderLogin(message = "") {
 const pages = {
   overview: ["grid", "Overview"],
   patients: ["people", "Patients"],
+  records: ["people", "Patient records"],
   inventory: ["box", "Inventory"],
   tests: ["flask", "Test runs"],
   access: ["shield", "Team & access"],
@@ -133,6 +134,7 @@ function renderWorkspace() {
           Workspace <span>/</span><strong>${label}</strong>
         </div>
         <div class="top-actions">
+          ${isManager() ? '<button class="button ghost small" data-action="notifications">Notifications</button>' : ""}
           ${renderConnectionStatus()}<button
             class="button ghost small"
             data-action="activity"
@@ -348,7 +350,7 @@ function getPatientsHtml(refreshButton) {
       ${renderSearchBox("Search patients", "Profiles and optional linked accounts")}${renderTable(["Patient", "Date of birth", "Phone", "Insurance", "Account", "Actions"], renderPatientRows(filterRecords(appState.patients)), "No patients found", "Create a patient profile or try a different search.")}
       <div class="table-bottom">
         <span>${appState.patients.length} total profiles</span
-        ><span>Patient deletion is not yet available in the API</span>
+        ><span>Test results and soft deletion are on Patient records</span>
       </div>
     </section>`
   );
@@ -370,16 +372,15 @@ function getInventoryHtml(refreshButton) {
           </td>
           <td>${escapeHtml(item.unit)}</td>
           <td><strong>${formatQuantity(item.quantity)}</strong></td>
-          <td>
-            <span class="pill ${Number(item.quantity) > 0 ? "" : "pending"}"
-              >${Number(item.quantity) > 0 ? "In stock" : "Out of stock"}</span
-            >
-          </td>
+          <td>${formatDate(item.expiration_date)}</td>
+          <td>${formatQuantity(item.max_quantity)}</td>
+          <td>${renderAvailability(item.id)}</td>
           <td>
             <div class="row-actions">
               <button data-action="receive" data-id="${item.id}">Receive</button
               ><button data-action="remove" data-id="${item.id}">Remove</button
               ><button data-action="history" data-id="${item.id}">History</button>
+              <button data-action="order" data-id="${item.id}">Order supplies</button>
             </div>
           </td>
         </tr>`,
@@ -393,12 +394,12 @@ function getInventoryHtml(refreshButton) {
       "INVENTORY",
     ) +
     `<section class="card">
-      ${renderSearchBox("Search materials", "Quantities reflect received and consumed supplies")}${renderTable(["Material", "Unit", "Quantity", "Availability", "Actions"], rows, "Your inventory is ready to grow", "Create a material, then receive your first delivery.")}
+      ${renderSearchBox("Search materials", "Availability includes stock and expiry")}${renderTable(["Material", "Unit", "Quantity", "Expires", "Capacity", "Availability", "Actions"], rows, "Your inventory is ready to grow", "Create a material, then receive your first delivery.")}
       <div class="table-bottom">
         <span>${appState.inventoryItems.length} inventory items</span
-        ><span>Expiry tracking and supply ordering are not yet available</span>
+        ><span>Ordering records a request; receiving changes stock</span>
       </div>
-    </section>`
+    </section>` + getSupplyOrdersHtml()
   );
 }
 
@@ -560,6 +561,9 @@ function renderPage() {
       break;
     case "patients":
       pageHtml = getPatientsHtml(refreshButton);
+      break;
+    case "records":
+      pageHtml = getPatientRecordsHtml(refreshButton);
       break;
     case "inventory":
       pageHtml = getInventoryHtml(refreshButton);
