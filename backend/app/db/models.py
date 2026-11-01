@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey, Numeric, CheckConstraint, UniqueConstraint, func
 from sqlalchemy.orm import relationship
 from app.db.database import Base
-from app.db.enums import UserRole
+from app.db.enums import UserRole, NotificationType
 
 
 class UserAccount(Base):
@@ -15,6 +15,8 @@ class UserAccount(Base):
     patient = relationship("Patient", back_populates="user_account", uselist=False)
     provider = relationship("Provider", back_populates="user_account", uselist=False)
     staff = relationship("Staff", back_populates="user_account", uselist=False)
+    notifications = relationship("Notification", back_populates="user_account", cascade="all, delete-orphan")
+
 
 class Patient(Base):
     __tablename__ = "patients"
@@ -28,6 +30,19 @@ class Patient(Base):
     date_of_birth = Column(Date, nullable=False)
     phone_number = Column(String)
     user_account = relationship("UserAccount", back_populates="patient")
+    records = relationship("PatientRecord", back_populates="patient")
+
+class PatientRecord(Base):
+    __tablename__ = "patient_records"
+    id = Column(Integer, primary_key=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False)
+    test_type = Column(String, nullable=False)
+    test_date = Column(Date, nullable=False)
+    result = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="Pending")
+    is_deleted = Column(Boolean, nullable=False, default=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    patient = relationship("Patient", back_populates="records")
     
 
 class Provider(Base):
@@ -65,7 +80,11 @@ class InventoryItem(Base):
     name = Column(String, nullable=False)
     unit = Column(String, nullable=False)
     quantity = Column(Numeric(12, 3), nullable=False, default=0, server_default="0")
+    expiration_date = Column(Date, nullable=True)
 
+    max_quantity = Column(Integer, nullable=False)
+    expiration_date = Column(Date, nullable=True)
+    expiry_notified = Column(Boolean, nullable=False, default=False)
     __table_args__ = (CheckConstraint(
         "quantity >= 0", name ="ck_inventory_quantity_nonnegative"
     ),
@@ -207,3 +226,51 @@ class LabTestConsumption(Base):
             name="ck_lab_test_consumption_quantity"
         ),
     )
+
+class SupplyOrder(Base):
+    __tablename__ = "supply_orders"
+
+    id = Column(Integer, primary_key=True)
+
+    inventory_item_id = Column(
+        ForeignKey("inventory_items.id"),
+        nullable=False,
+        index=True
+    )
+
+    quantity = Column(Numeric(12, 3), nullable=False)
+
+    status = Column(
+        String(20),
+        nullable=False,
+        default="ordered",
+        server_default="ordered"
+    )
+
+    ordered_by_user_id = Column(
+        ForeignKey("user_accounts.id"),
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0",
+            name="ck_supply_order_quantity_positive"
+        ),
+    )
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    msg = Column(String, nullable=False)
+    notification_type = Column(Enum(NotificationType), nullable=False)
+    created_at = Column(DateTime, nullable=False, server_default=func.now())
+    is_read = Column(Boolean, nullable=False, default=False)
+    user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+    user_account = relationship("UserAccount", back_populates="notifications")
