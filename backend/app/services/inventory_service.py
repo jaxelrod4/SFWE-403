@@ -68,6 +68,7 @@ def receive_supplies(
         values_to_update = {"quantity": InventoryItem.quantity + data.quantity}
         if data.expiration_date is not None:
             values_to_update["expiration_date"] = data.expiration_date
+            values_to_update["expiry_notified"] = False
 
         statement = (
             update(InventoryItem)

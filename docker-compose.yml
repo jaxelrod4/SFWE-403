@@ -36,10 +36,12 @@ services:
     ports:
       - "8000:8000"
 
-  # frontend:
-  #   build: ./frontend
-  #   ports:
-  #     - "3000:80"
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
 
 volumes:
   db-data:

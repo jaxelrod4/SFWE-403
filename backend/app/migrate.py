@@ -17,6 +17,11 @@ def migrate():
 
         if inspector.has_table("patients"):
             columns = {column["name"] for column in inspector.get_columns("patients")}
+            if "user_id" not in columns:
+                connection.execute(text("ALTER TABLE patients ADD COLUMN user_id INTEGER REFERENCES user_accounts(id)"))
+                connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_patients_user_id ON patients (user_id)"))
+            if "phone_number" not in columns:
+                connection.execute(text("ALTER TABLE patients ADD COLUMN phone_number VARCHAR"))
             if "address" not in columns:
                 connection.execute(text("ALTER TABLE patients ADD COLUMN address VARCHAR"))
 
@@ -32,6 +37,15 @@ def migrate():
                 connection.execute(text(
                     "ALTER TABLE patient_records ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE"
                 ))
+
+        if inspector.has_table("inventory_items"):
+            columns = {column["name"] for column in inspector.get_columns("inventory_items")}
+            if "max_quantity" not in columns:
+                connection.execute(text("ALTER TABLE inventory_items ADD COLUMN max_quantity INTEGER NOT NULL DEFAULT 100"))
+            if "expiration_date" not in columns:
+                connection.execute(text("ALTER TABLE inventory_items ADD COLUMN expiration_date DATE"))
+            if "expiry_notified" not in columns:
+                connection.execute(text("ALTER TABLE inventory_items ADD COLUMN expiry_notified BOOLEAN NOT NULL DEFAULT FALSE"))
 
         Base.metadata.create_all(bind=connection)
 
