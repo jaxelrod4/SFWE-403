@@ -1,97 +1,392 @@
 # CLMS Frontend User and Code Guide
 
-Prepared for Brandon Sisco and the SFWE 403 project team
+Prepared for Brandon Sisco and the SFWE 403 project team.
 
-Use this guide to run the demo frontend, present its workflows, and explain how the JavaScript connects the screens to FastAPI. The frontend uses plain HTML, CSS, and JavaScript. Each screen draws records loaded from the API; forms send changes back to the API. FastAPI handles permissions, validation, and database writes.
+This is the current GitHub guide for the implemented frontend. It explains setup,
+the six screens, the code behind each feature, and what to show in the recording.
+The older `CLMS-Frontend-Guide.docx` is an earlier export and does not include all
+of these features. Use this Markdown guide for the current implementation.
 
-## Start the workspace correctly
+The frontend uses plain HTML, CSS, and JavaScript. Its forms send requests to
+FastAPI, which checks inputs and permissions and saves changes in PostgreSQL.
 
-Start Docker Desktop and wait until its engine is ready. Open PowerShell or Git Bash in the SFWE-403 repository and run:
+## Start the workspace
 
-```powershell
-docker compose up -d --build frontend
-docker compose ps
-```
-
-This builds the frontend and starts its backend and database dependencies. Open http://localhost:3000 in your browser. Swagger remains available separately at http://localhost:8000/docs.
-
-Do not open frontend/public/index.html by double-clicking it. A file:// address does not load the application through the web server, so its root-relative scripts and API paths will not work correctly. Use localhost:3000 even when the source files are on your computer.
-
-For an older database, run the migration before starting the updated backend. If the project has no manager account, create the first one interactively. Run these setup commands from the repository root as needed:
+Start Docker Desktop and wait for its engine. From the repository root, run:
 
 ```powershell
 docker compose up -d db
 docker compose run --build --rm backend python -m app.migrate
-docker compose run --rm backend python -m app.bootstrap_manager
-docker compose up -d --build frontend
+docker compose up -d --build backend frontend
+docker compose ps
 ```
 
-The bootstrap command refuses to create another initial manager when one already exists. Use the existing credentials in that case. Password input is hidden in the terminal.
+Open [the frontend](http://localhost:3000). Swagger remains available at
+[the API documentation](http://localhost:8000/docs). Do not double-click
+`frontend/public/index.html`: a `file://` page cannot serve the scripts or forward
+API requests correctly.
 
-## Choose sample mode or a live login
+The migration preserves existing data. It adds missing inventory capacity/expiry
+and patient account-link/phone/address fields, plus test-record deletion fields.
+Older materials receive capacity 100 if that field was absent. Review that value
+before relying on their low-stock thresholds.
 
-Explore sample workspace opens labeled, browser-only records. Its requests are simulated and never change the database. Leaving or reloading sample mode discards its changes. Use it to rehearse the screen sequence; it does not reproduce every backend validation or authentication rule.
+If no manager exists, create the first one interactively:
 
-A live login uses a manager-created account. Use a manager to demonstrate all screens. Laboratory staff can access patient functions; patients and providers can manage their own identity and password functions but cannot list laboratory records. Restricted navigation is disabled, and the backend independently enforces these permissions.
+```powershell
+docker compose run --rm backend python -m app.bootstrap_manager
+```
 
-On a new account's first login, the password form opens automatically. Replace the temporary password, then sign in again. A new password needs at least eight characters, non-whitespace text, and at most 72 UTF-8 bytes. It must differ from the current password. Successful password changes revoke all of the account's sessions.
+Choose an email and temporary password when prompted. The command refuses to
+create a second initial manager. Sign in, replace the temporary password when
+prompted, and sign in again. The new password must differ from the current one,
+contain non-whitespace text, have at least eight characters, and use at most
+72 UTF-8 bytes. Changing it revokes every session for that account.
 
-<!-- pagebreak -->
+Demo accounts created on one computer are database records, not default accounts
+seeded from GitHub. Pulling this repository does not recreate those accounts.
+Use Team & access to create additional logins. Keep actual passwords out of Git.
 
-## Demonstrate patient records
+## Live login, sample mode, and roles
 
-1. Open Patients and click New patient. Enter a name, date of birth, address, and phone number. Email and insurance information are optional. Click Create patient.
-2. Show the new profile in the directory. The returned patient ID identifies the database record. The search field filters the records already loaded in the browser.
-3. Click View to inspect the full details. Click Edit, change the phone number, and click Update patient. Show the updated value in the directory.
-4. For an optional patient login, create a second profile and select Create a patient login too. Enter a login email and temporary password. The backend creates the profile and credentials together, with the patient role.
+Use a live manager login for the main demonstration. Explore sample workspace is
+only for rehearsal: it simulates requests in browser memory, never writes to the
+real database, and resets when you leave or reload it. It does not reproduce every
+validation/authentication rule or run the backend expiry scheduler.
 
-The creation endpoint is POST /api/patients/. Viewing one profile uses GET /api/patients/{patient_id}; saving changes uses PATCH /api/patients/{patient_id}. Profile deletion is separate from test-record deletion. The new Patient records page manages the patient's test results and supports manager soft deletion of those records.
+| Role | Frontend access after the first password change |
+| --- | --- |
+| Manager | All six screens, notifications, account controls, and test-record deletion |
+| Collector, technician, cashier | Overview, Patients, Patient records, and personal password/session controls |
+| Patient, provider | Limited Overview and personal password/session controls; no dedicated patient/provider portal |
 
-For a live error demonstration, submit a future birth date or a duplicate linked login email. The backend rejects the request and the form shows its message. A duplicate login rolls back the linked creation so it does not leave a partial patient record. A profile email alone does not create credentials.
+The frontend disables restricted navigation. The backend independently enforces
+permissions. A short technician login can show role differences; sample mode
+cannot prove these restrictions.
 
-Code to show: public/app.js, handleAction(); public/js/forms.js, openPatientForm() and savePatient(); public/js/pages.js, getPatientsHtml() and renderPatientRows(). All paths in this guide's code walkthrough are relative to frontend unless stated otherwise.
+## Overview
 
-## Demonstrate inventory
+Show the API connected badge, signed-in role, and loaded patient/inventory/staff
+counts. The refresh icon reloads data. Test-run counts describe this browser
+session, not every run in the database. Inventory bars show quantities with units;
+they are not stock-health scores.
 
-1. Open Inventory as a manager. Click New material. Use Demo reagent as the name and mL as its unit. Creating the material starts its quantity at zero.
-2. Click Receive for that item. Enter 20 and submit. The quantity becomes 20 mL.
-3. Click Remove. Enter 2 and a reason such as Damaged packaging. Submit and show the remaining 18 mL.
-4. Click History. Show the removal quantity, reason, manager account ID, and date. This history lists recorded removals; it does not include receipts or test consumption.
-5. For a live failure case, try removing more than the available amount. The form should display the insufficient-stock message and remain open for correction.
+## Patients: the person's profile
 
-Receiving calls POST /api/inventory/{item_id}/receive. Removing calls POST /api/inventory/{item_id}/remove. History calls GET /api/inventory/{item_id}/transactions. Positive quantities are required. The backend saves a removal and its history record in the same transaction.
+1. Click Patients, then New patient.
+2. Enter a name, past birth date, address, and phone number. Email and insurance
+   information are optional. Click Create patient and keep the returned patient ID.
+3. Click View to inspect details. Click Edit patient or the row's Edit button,
+   change the phone number, and click Update patient.
+4. Optionally select Create a patient login too while creating a profile. Enter
+   its login email and temporary password. The backend creates both together.
 
-Code to show: public/js/forms.js, openMaterialForm(), saveMaterial(), openInventoryForm(), and openRecordDetails(); public/js/pages.js, getInventoryHtml().
+Creating uses `POST /api/patients/`. The directory uses `GET /api/patients/`.
+Viewing and updating use `GET` and `PATCH /api/patients/{patient_id}`. A profile
+email by itself does not create login credentials. A future birth date returns a
+validation error. A duplicate linked login returns a conflict without leaving a
+partially created profile. Search filters records already loaded in the browser.
 
-The overview chart displays item quantities with their units. Its bars do not indicate stock health. The updated Inventory screen includes capacity, expiry, availability, and supply orders. Enter capacity 100 when creating the demo material. Removing 2 from 20 crosses below the 20% threshold and creates a manager notification. Live changes persist, so use demonstration records when presenting to the team.
+Code: `public/app.js` dispatches the action; `public/js/forms.js` contains
+`openPatientForm()` and `savePatient()`; `public/js/pages.js` builds patient rows.
+Backend: `backend/app/routers/patients.py` and `services/patient_service.py`.
+Frontend code paths below are relative to `frontend/`; backend paths start at
+the repository root.
 
-<!-- pagebreak -->
+## Patient records: test information linked to a patient
 
-## Demonstrate test runs
+Patient profiles and patient test records are separate. The profile describes
+the person; a test record contains its patient ID, test type/date, result, and status.
 
-1. Make sure an inventory item has stock. In Test runs, click Define assay. Enter a name and select the material with a requirement of 1. Add another material row only if needed; each inventory item may appear once.
-2. Create the definition and note its returned ID. Click New run. The most recently created definition ID is filled in automatically; you can also enter an existing definition ID.
-3. Create the run. It appears with pending status. Click Start run and review the confirmation explaining that materials will be consumed.
-4. Confirm the start. Show the started status and click View usage to see the materials and quantities recorded for that run.
-5. Return to Inventory and verify that the quantity decreased. After the example on the previous page, consuming 1 mL changes 18 mL to 17 mL.
+1. Click Patient records, then New test record.
+2. Enter an existing patient ID, test type `Demo CBC`, today's date, and status
+   `Pending`. Click Create record and note its returned record ID.
+3. Click View / edit. Enter `Demo result recorded`, set status to `Complete`, and
+   click Update record. Show the changed row.
+4. As a manager, select a disposable record, click Delete record, and confirm
+   Delete test record. The row disappears.
+5. Enter that record ID in Open a record and click Open record. It returns 404.
+   Go to Patients to show that the patient's profile remains.
 
-The screen remembers only runs opened or created during the current page session. It is not a list of every database run. Enter a known Run ID in Open run to fetch another record. The API currently has no list-definitions or list-runs endpoint for this screen to call.
+| Action | Endpoint | Success |
+| --- | --- | --- |
+| Create test record | `POST /api/patient-records/` | 201 |
+| Open by ID | `GET /api/patient-records/{record_id}` | 200 |
+| Save edits | `PATCH /api/patient-records/{record_id}` | 200 |
+| Manager soft deletion | `DELETE /api/patient-records/{record_id}` | 204, no body |
 
-The definition endpoint is POST /api/lab-tests/definitions. Run creation uses POST /api/lab-tests/runs, starting uses POST /api/lab-tests/runs/{run_id}/start, and usage uses GET /api/lab-tests/runs/{run_id}/consumption. The backend rejects insufficient stock and a second start of the same run. These routes currently require a manager.
+Soft deletion sets `is_deleted` and `deleted_at`, retaining the database row while
+hiding it from normal GET/PATCH requests. There is no restore control. Other lab
+staff can create/read/edit, but cannot delete these records. There is no patient
+profile deletion endpoint.
 
-Code to show: public/js/forms.js, openAssayForm(), saveAssay(), saveNewRun(), and openStartRunForm(). rememberTestRun() updates the temporary browser list. The backend performs the actual deductions.
+The table remembers records created or opened in this browser session. Reloading
+clears that list, not the live database records. Use a known ID to reopen one.
+Refresh data rechecks known IDs; there is no list-all test-record endpoint.
 
-## Demonstrate team and session controls
+Code: `public/js/release-features.js` contains `getPatientRecordsHtml()`,
+`openPatientRecordForm()`, `rememberPatientRecord()`, and
+`openDeletePatientRecord()`. `public/app.js` handles the actions and lookup form.
+Backend: `backend/app/routers/patient_records.py`,
+`backend/app/services/patient_record_service.py`, and the PatientRecord schemas
+and model in `backend/app/schemas.py` and `backend/app/db/models.py`.
 
-Team and access is manager-only. New staff member creates a profile and linked credentials. Staff roles are manager, collector, technician, and cashier. Create standalone account creates credentials without a staff or patient profile; patient and provider roles are available there too.
+## Inventory: create, receive, remove, and inspect history
 
-Unlock account uses the login account ID. It resets failed attempts and revokes remaining sessions without changing the password. An account ID is different from a staff or patient ID. The API does not expose lock state, so this screen does not claim to identify which accounts are locked.
+1. As a manager, click Inventory, then New material.
+2. Enter `Demo reagent`, unit `mL`, Maximum stock quantity `100`, and an expiration
+   date more than 30 days in the future. Create material starts its quantity at zero.
+3. Click Receive, enter `20`, and click Receive supplies. Leave the optional
+   replacement expiration date blank to preserve its existing date.
+4. Click Remove, enter `2`, and enter reason `Damaged packaging`. Click Remove
+   quantity. Stock becomes 18 mL.
+5. Click History. Show the removal's quantity, reason, manager ID, and date.
+6. Optionally try removing more than the available amount. The backend rejects it
+   without changing the quantity. Close or correct the form.
 
-The lock icon opens the password form. The sign-out icon revokes the current live session. A token lasts 30 minutes; sign in again if the session ends. Five consecutive wrong passwords lock an account until a manager unlocks it. Use a staff account for that demonstration while retaining access to a manager.
+| Action | Endpoint |
+| --- | --- |
+| Create material / load directory | `POST` / `GET /api/inventory/` |
+| Receive supplies | `POST /api/inventory/{item_id}/receive` |
+| Remove quantities | `POST /api/inventory/{item_id}/remove` |
+| Removal history | `GET /api/inventory/{item_id}/transactions` |
+| Stock/expiry availability | `GET /api/inventory/availability` |
 
-Open Request activity to show the method, path, status, request, and response for the last 40 calls. Password and token fields are redacted. Sample-mode calls are labeled simulated. Explain a 201 creation response, a 200 retrieval, a 204 response with no content, and a failed request with its error message.
+Maximum stock quantity sends the required positive integer `max_quantity`. It sets
+the reference for the 20% low-stock threshold, not an enforced capacity limit.
+Create/receive support an optional expiry date. Each item has one date, rather
+than separate dates for delivery lots.
 
-<!-- pagebreak -->
+**History currently records manual removals only.** Receiving updates stock but
+does not add a history entry. Test consumption has a separate View usage dialog.
+The backend saves a removal and its history entry together.
+
+Availability labels come from the backend. A material needs positive stock and
+an expiry date that is not earlier than today to be available. No expiry date is
+also allowed. A date equal to today is not expired under the current rule.
+
+To dispose of expired supplies, Remove the available quantity with a reason such
+as `Expired supplies`. This reduces quantity to zero but keeps the material in
+the directory. There is no archive/delete-material control.
+
+Code: `public/js/forms.js`, `openMaterialForm()`, `saveMaterial()`,
+`openInventoryForm()`, and `openRecordDetails()`; `public/js/pages.js`,
+`getInventoryHtml()`; `public/js/release-features.js`, `renderAvailability()`;
+`public/js/api.js`, `refreshPageData()`. Backend:
+`backend/app/routers/inventory.py` and `backend/app/services/inventory_service.py`.
+
+### Supply orders
+
+1. Click Order supplies on the Demo reagent row.
+2. Enter `25` and click Place order.
+3. Show its order ID and `ordered` status under Supply orders.
+4. Point out that stock stays at 18 mL. Receive supplies separately when a delivery
+   arrives.
+
+`POST /api/inventory/orders` returns 201 and saves an internal order request. It
+does not contact suppliers, process payments, or automatically add stock. The
+frontend displays orders created this session; there is no list-all orders
+endpoint. Reloading clears the display list, not saved database orders.
+
+Code: `public/js/release-features.js`, `openSupplyOrderForm()` and
+`getSupplyOrdersHtml()`; backend `inventory_service.create_supply_order()`.
+
+## Test runs: use materials once
+
+1. In Test runs, click Define assay. Enter `Demo assay`, select Demo reagent, and
+   require `1` mL. Each material may appear only once in a definition.
+2. Create definition and keep its ID. Click New run and use that definition ID.
+3. Click Create run. It starts with pending status.
+4. Click Start run, then Start run & consume materials.
+5. Show started status and click View usage. Return to Inventory and show 17 mL:
+   20 received, minus 2 removed, minus 1 consumed.
+
+Definitions and run creation return 201; successful reads/starts return 200.
+
+| Action | Endpoint |
+| --- | --- |
+| Define assay | `POST /api/lab-tests/definitions` |
+| Create run | `POST /api/lab-tests/runs` |
+| Open existing run by ID | `GET /api/lab-tests/runs/{run_id}` |
+| Start and consume | `POST /api/lab-tests/runs/{run_id}/start` |
+| View usage | `GET /api/lab-tests/runs/{run_id}/consumption` |
+
+The backend rejects insufficient stock, expired required materials, and repeated
+starts. A run can consume its materials only once. Run/definition lists are
+session-scoped because the API has no list-all endpoints for them. Keep IDs to
+open an existing run after reloading.
+
+Code: `public/js/forms.js`, `openAssayForm()`, `saveAssay()`, `saveNewRun()`,
+`openStartRunForm()`, and `rememberTestRun()`. Backend:
+`backend/app/routers/lab_tests.py` and `backend/app/services/lab_test_service.py`.
+Patient test records and material-consuming runs are separate workflows; a run
+does not automatically create a patient's result record.
+
+### Prepare and show the expiry block
+
+Before recording, create `Expired demo`, unit mL, capacity 100, and an expiry date
+before today. Receive 5 mL without replacing its date. Define an assay requiring
+1 mL of it, create a pending run, and keep the run ID.
+
+During recording, enter the ID in Open run and click Open. Click Start run and
+confirm. Show the error: the backend blocks use of the expired material. The run
+stays pending and stock stays at 5. Inventory labels the material Expired.
+`lab_test_service.start_run()` enforces this rule on the server.
+
+## Manager notifications
+
+Click Notifications in the header. Close and reopen it to refresh. The dialog
+loads saved messages from `GET /api/accounts/{manager_account_id}`.
+`GET /api/auth/me` returns identity information, not notifications.
+
+- **Low stock:** with capacity 100, removing 2 from 20 crosses below the 20%
+  threshold. That removal creates a manager message. A further removal while
+  already below the threshold does not create another crossing message.
+- **Expiry:** the backend checks items expiring within 30 days or already expired
+  at startup and daily at 6 AM Phoenix time. A per-item flag prevents repeated
+  messages. Receiving a replacement expiry date resets the flag for a later check.
+
+To prepare an expiry message, create a separate material dated within the next
+30 days, then run this before recording:
+
+```powershell
+docker compose restart backend
+```
+
+Wait for the API to reconnect, then reopen Notifications. Creating an item alone
+does not immediately run the scheduled check. Existing messages remain after stock
+or expiry changes. There is no mark-as-read/dismissal control. Test consumption
+does not currently trigger the removal-based low-stock message. Sample mode can
+show removal alerts but does not run the expiry scheduler.
+
+Code: `public/js/release-features.js`, `openNotifications()`;
+`backend/app/services/inventory_service.py`, `remove_inventory()` and
+`check_expiring_items()`; `backend/app/services/notification_service.py`,
+`notify_role()`; `backend/app/main.py`, `run_expiry_check()` and `lifespan()`.
+
+## Team & access, password changes, and logout
+
+Team & access is manager-only. New staff member creates a staff profile and linked
+login. Create standalone account creates credentials without a staff/patient
+profile and also supports patient and provider roles. New accounts must change
+their temporary password before using protected features.
+
+Unlock account uses the login account ID, not the staff/patient ID. It resets
+failed attempts and revokes sessions without changing the password. Lock state
+is not exposed by the API, so the table does not display a lock-status badge.
+
+The header lock icon opens Change password. A successful change signs out every
+session for that account. Sign out revokes only the current session. Five
+consecutive incorrect passwords lock an account until a manager unlocks it. Keep
+a manager available if demonstrating lockout on a staff account.
+
+Code: `public/js/forms.js`, `openStaffForm()`, `openUnlockForm()`, and
+`openPasswordForm()`; `public/app.js`, `signIn()` and `signOut()`; backend
+`routers/auth.py`, `routers/accounts.py`, `routers/staff.py`, `services/auth_service.py`,
+`services/account_service.py`, `services/staff_service.py`, and `security.py` under
+`backend/app/`.
+
+## Request activity and the login token
+
+Request activity displays up to 40 recent methods, endpoints, statuses, request
+bodies, and responses. Expand an entry to show its details. Passwords/tokens are
+redacted; sample entries say SIMULATED. A 201 means creation, 200 means success
+with returned data, and 204 means success without a body. Failed requests show
+their error. Opening this panel does not send another request.
+
+After a live login, find the token in Developer Tools under Application
+(Chrome/Edge) or Storage (Firefox), then Session Storage for
+`http://localhost:3000`, key `clms.token`. You can also read it in the Console:
+
+```javascript
+sessionStorage.getItem("clms.token")
+```
+
+Paste only the token into Swagger's Authorize dialog. Treat it like a password
+and keep it out of recordings and Git. Tokens expire after 30 minutes; logout,
+lockout, or a password change can revoke them sooner.
+
+Code: `public/js/api.js`, `sendRequest()` and `hideSecrets()`;
+`public/js/forms.js`, `openRequestHistory()`. Search, opening/closing dialogs,
+adding assay material rows, and some form validation happen in the browser and
+may not create a request entry.
+
+
+## Remaining capabilities to describe honestly
+
+| Current limit | What the demo can show today |
+| --- | --- |
+| No combined inventory activity history | Manual-removal History and separate run View usage; receipt changes the quantity without a history entry |
+| No material archive/delete control | Remove expired quantities with a reason; the item stays in the directory |
+| Basic order creation only | Internal ordered requests; no supplier integration, payment, cancellation, or complete delivery tracking |
+| Session-scoped display lists | Create/open known records and runs, retaining their IDs for later lookup |
+| Basic notifications | Saved low-stock/expiry messages without dismissal/read controls; expiry checks at scheduled times |
+| One expiry per material | Item-level date; no delivery-lot tracking |
+| Separate clinical and inventory workflows | Patient results and material-consuming test runs work independently |
+| Limited patient/provider interface | Login and personal session/password controls, without dedicated portals |
+
+These describe the current code, not confirmed future assignments or live Jira
+statuses. A manager demonstration covers the main workflows. A brief technician
+login shows the access difference without requiring all six roles in one video.
+
+## Recording plan: 4-5 minutes total
+
+Keep at least one narrator visible on camera while presenting. The introduction
+counts toward the full recording length. Prepare the expired-material run and
+expiry notification before recording, keep their IDs ready, and complete the
+manager's and technician's first password changes in advance.
+
+Suggested opening:
+
+> Hi, I'm Brandon Sisco from Team 2, with Julia Axelrod, Jeriah Garcia, Griffith
+> Wiele, and Gavin Hernandez. Our Clinical Laboratory Management System helps
+> staff manage access, patient information, supplies, and test workflows. We use
+> a browser frontend, a FastAPI backend, and a PostgreSQL database, with separate
+> account, patient, inventory, and test modules. The frontend uses HTML, CSS, and
+> JavaScript. The backend uses Python and SQLAlchemy. We develop on Windows and
+> run the services in Linux-based Docker containers. I'll now demonstrate our MVP.
+
+| Target time | Clicks | Suggested narration |
+| --- | --- | --- |
+| 0:00-0:45 | Introduce the team, architecture, and technology on camera | Use the opening above. |
+| 0:45-1:05 | Sign in as manager; pause on Overview | "This is the live application. Our frontend sends requests to the backend and database." |
+| 1:05-1:50 | Patients: create a profile. Patient records: create Demo CBC, then edit its result/status | "The patient's profile and test information are separate. This record links a result to the patient ID." |
+| 1:50-2:50 | Inventory: create a material with capacity 100 and future expiry; receive 20, remove 2 with reason, show History, order 25 | "Receiving adds stock. Removing records a reason. Ordering records a request but leaves our available quantity at 18." |
+| 2:50-3:25 | Define an assay using 1 mL, create/start its run, show View usage and remaining quantity | "Starting the run consumes its required materials once. Twenty received, minus two removed, minus one used, leaves seventeen." |
+| 3:25-3:50 | Open the prepared expired-material run; attempt to start it | "The material has stock, but its expiry date has passed. The backend blocks it without consuming supplies." |
+| 3:50-4:20 | Notifications; soft-delete the disposable test record; expand its DELETE request | "Managers receive stock and expiry messages. Deleting this test record hides it from normal access while the patient remains. The API confirms success with 204." |
+| 4:20-4:40 | Sign out; sign in as technician; show disabled manager-only navigation | "Different roles have different access. This technician can work with patient information but cannot manage inventory or accounts." |
+| 4:40-4:50 | Sign out and close | "That completes our MVP demonstration." |
+
+This is a rehearsal target, not an automatic recording. Use prepared input values
+and keep narration short. If the sequence runs long, omit extra history/details
+or use an existing patient profile; mention any implemented features not recorded.
+Do not shorten the opening so much that it omits team names, architecture, or
+technology. Keep passwords/tokens off camera.
+
+## Restart the demo while keeping login accounts
+
+This optional procedure permanently clears demo patients, test records, inventory,
+orders, notifications, assay definitions, runs, consumption, and removal history.
+It also clears active sessions and restarts IDs for those cleared tables.
+
+It preserves login accounts, their current passwords and lock/password-change
+state, plus staff and provider profiles. Patient login accounts remain, but their
+linked patient profiles are removed. A locked account remains locked after this
+reset. This is for the local disposable demo database, not a retained-data system.
+
+Sign out first. From the repository root, run:
+
+```powershell
+docker compose stop frontend backend
+docker compose exec -T db psql -U clms -d clms -v ON_ERROR_STOP=1 -c "TRUNCATE TABLE patient_records, patients, lab_test_consumption, lab_test_runs, lab_test_materials, lab_test_definitions, inventory_transactions, supply_orders, inventory_items, notifications, login_sessions RESTART IDENTITY;"
+docker compose up -d backend frontend
+```
+
+Refresh the browser and sign in with your existing manager password. Browser
+session lists may show stale rows until you sign out/reload. Recreate your prepared
+expiry example before the next recording. Do not run `docker compose down --volumes`
+if you intend to preserve accounts; that deletes the database volume too.
 
 ## Understand the file structure
 
@@ -118,8 +413,6 @@ index.html uses defer, so the scripts load in their listed order after HTML pars
 appState is a plain JavaScript object. currentPage stores the selected screen; patients and inventoryItems hold the loaded arrays. These records are temporary browser copies. PostgreSQL remains the source of truth for live data. sessionStorage keeps the token in the current tab so a refresh can restore the login; it does not store the password.
 
 renderPage() chooses a screen function using a switch. Each function returns HTML that is placed in the main element. CSS controls its appearance. Browser role checks disable inappropriate controls; server checks enforce authorization regardless of what is displayed.
-
-<!-- pagebreak -->
 
 ## Follow one patient request through the code
 
@@ -167,7 +460,30 @@ if (patientId) {
 
 sendRequest() adds the Bearer token, converts the object to JSON text, and calls fetch(). It parses the response back into a JavaScript value. On success, the form closes, a message appears, and refreshPageData() reloads the relevant records. On failure, the form stays open and shows the error. The backend performs validation and the database write.
 
-<!-- pagebreak -->
+### Follow a new test-record request
+
+```text
+New test record button with data-action="record-new"
+  -> handleAction() in app.js
+  -> openPatientRecordForm() in release-features.js
+  -> handleDialogForm() calls its savePatientRecord() callback
+  -> sendRequest() posts the form object to /api/patient-records/
+  -> patient_records.py checks laboratory-staff access and request schemas
+  -> patient_record_service.py saves the linked test record
+  -> rememberPatientRecord() adds the response to the browser list
+  -> renderPage() displays it
+```
+
+Editing reuses that form and sends PATCH to its record ID. Soft deletion follows
+`openDeletePatientRecord()`, sends DELETE, and removes that ID from the browser
+list after the backend confirms success. These flows update the session list
+directly because there is no list-all test-record route to refresh.
+
+The same pattern applies to supply orders: `openSupplyOrderForm()` sends an object
+with `inventory_item_id` and `quantity`, receives the saved order, and adds it to
+`appState.supplyOrders`. Availability comes from the backend and renders through
+`renderAvailability()`. `openNotifications()` reads the manager account's saved
+messages. None of these display arrays replaces the live PostgreSQL database.
 
 ## Explain the JavaScript in plain language
 
@@ -186,9 +502,17 @@ async marks a function that can wait for asynchronous work. await waits for a re
 | Frontend or API is unreachable | Run docker compose ps and inspect docker compose logs --tail 100 backend. |
 | HTTP 401 or 403 | Sign in again for an expired token; check the account role and required initial password change. |
 | HTTP 409 or 422 | Read the form error: duplicate login or invalid input needs correction. |
+| HTTP 404 when opening a test record | Check its record ID, not the patient ID; deleted records are hidden from normal access. |
+| Receive changes stock but not History | Expected: History records manual removals only. |
+| A new expiry message is missing | The expiry job runs at startup and 6 AM Phoenix time; prepare the item and restart backend before recording. |
+| An order or run disappears after reload | The display list is session-scoped. The database row persists; use a known run/record ID where lookup is supported. |
 | Docker still shows older code | Rebuild with docker compose up -d --build --no-deps frontend, then refresh the browser. |
 
-For a color or spacing change, edit public/styles.css. For screen wording or columns, edit the matching function in public/js/pages.js. For a new or changed form field, inspect public/js/forms.js and the backend schema together. For the destination of a button, find its case in public/app.js.
+For a color or spacing change, edit public/styles.css. For screen wording or
+columns, edit the matching function in public/js/pages.js or the Patient records
+and supply-order rendering functions in public/js/release-features.js. For a new
+or changed form field, inspect forms.js or release-features.js together with the
+backend schema. For the destination of a button, find its case in public/app.js.
 
 Run these commands from the repository root after frontend edits:
 
