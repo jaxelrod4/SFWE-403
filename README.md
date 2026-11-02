@@ -1,26 +1,33 @@
 # SFWE-403
 
-Clinical Laboratory Management System backend: FastAPI, SQLAlchemy, PostgreSQL,
-and bcrypt. Routers handle HTTP requests; services contain database logic.
-The frontend provides a limited demo workspace at http://localhost:3000.
-Swagger UI remains available at http://localhost:8000/docs.
+Clinical Laboratory Management System with a browser demo frontend and a FastAPI
+backend. The frontend uses plain HTML, CSS, and JavaScript. The backend uses
+SQLAlchemy, PostgreSQL, and bcrypt. Routers handle HTTP requests; services contain
+database logic.
+
+- [Application frontend](http://localhost:3000)
+- [Swagger API documentation](http://localhost:8000/docs)
 
 ## Demo frontend
 
 See the [frontend walkthrough](frontend/README.md) for the demo sequence,
 file responsibilities, and a step-by-step explanation of a request.
-The [Word user and code guide](frontend/docs/CLMS-Frontend-Guide.docx) and its
-[GitHub-readable version](frontend/docs/frontend-guide.md) cover the same workflows
-in presentation order, with code examples and troubleshooting.
+The [current user and code guide](frontend/docs/frontend-guide.md) provides
+additional explanations and troubleshooting.
 
 With Docker Desktop running, start the workspace from the repository root:
 
 ```powershell
-docker compose up -d --build frontend
+docker compose up -d db
+docker compose run --build --rm backend python -m app.migrate
+docker compose up -d --build backend frontend
 ```
 
-This also starts the database and backend. For an existing database, first run the
-migration described below. Open [the demo workspace](http://localhost:3000) and
+The migration updates an existing database without clearing its records. Existing
+materials receive a capacity of 100 if the old database did not have that field;
+review that value before relying on their low-stock thresholds.
+
+Open [the demo workspace](http://localhost:3000) and
 sign in with an existing manager-created account. A first login opens the required
 password-change form; sign in again afterward. Tokens are stored in this tab's
 session storage and removed on logout. Server permissions remain authoritative.
@@ -29,13 +36,72 @@ session storage and removed on logout. Server permissions remain authoritative.
 page does not serve the scripts at their root paths or forward requests to FastAPI.
 If no manager exists yet, run the bootstrap command in the backend setup below.
 
-The workspace includes patients (create, view, update, optional linked credentials),
-inventory (create items, receive supplies, remove quantities with reasons, removal
-history), test definitions and runs (start runs and view material usage), and
-manager controls (staff creation, standalone accounts, account unlocking).
-The Request activity panel shows the last 40 requests with passwords and tokens
-redacted. Test runs and assay definitions shown in the UI are those opened or
-created in the current browser session; enter an existing ID to open another run.
+### Screens and features
+
+| Screen or control | What it demonstrates |
+| --- | --- |
+| Overview | Loaded patient, inventory, staff, and session run counts |
+| Patients | Create, view, and update profiles, with optional patient login creation |
+| Patient records | Create and edit test results; managers can soft-delete a test record while keeping its patient profile |
+| Inventory | Create materials with capacity and expiry, receive supplies, remove quantities with reasons, view removal history, check availability, and place supply orders |
+| Test runs | Define material requirements, create/open a run, start it once, and inspect consumption; the backend rejects expired materials and insufficient stock |
+| Team & access | Create staff profiles and standalone logins, and unlock accounts |
+| Notifications | Managers can view saved low-stock and expiry messages from their own account |
+| Request activity | Inspect the last 40 requests and responses, with passwords and tokens redacted |
+
+Use a manager account for the complete demo. Collectors, technicians, and cashiers
+can use patient profiles and patient test records. Patient and provider accounts
+currently have limited Overview and password/session controls, without dedicated
+patient or provider portals. The backend enforces these restrictions independently
+of which navigation buttons the frontend enables.
+
+### Suggested demo sequence
+
+1. Sign in as a manager and show the API connection badge on Overview.
+2. Create a patient, then create and update a test record using that patient's ID.
+3. Create a material with unit mL, capacity 100, and a future expiry. Receive 20,
+   remove 2 with a reason, and inspect its removal history.
+4. Order another 25 and show that placing an order does not change the 18 in stock.
+5. Define an assay requiring 1 mL, create and start its run, and show 17 remaining.
+6. Show a prepared expired-material run being rejected, then open Notifications.
+7. Soft-delete the disposable patient test record, inspect its DELETE request, and
+   sign out. The patient's profile remains.
+
+An optional technician login demonstrates that manager-only screens are disabled.
+Complete required first-login password changes before recording the demo.
+
+### Current scope and limitations
+
+- Inventory History records manual removals. Receipts and test consumption do not
+  appear together in that history; test usage has its own View usage dialog.
+- Remove can dispose of expired quantities with a reason, but there is no control
+  to archive or delete an empty or expired material from the directory.
+- Supply orders are internal requests. They do not contact a supplier, process a
+  payment, or automatically add stock when placed.
+- Availability considers stock and expiry. Each material has one expiry date,
+  rather than separate expiration dates for delivery lots.
+- A manual removal crossing below 20% of capacity creates a low-stock notification.
+  Capacity is a threshold reference, not a hard storage limit. Run consumption does
+  not currently trigger that removal-based notification.
+- Expiry checks run at backend startup and daily at 6 AM Phoenix time for items
+  expiring within 30 days or already expired. A newly dated item may need the next
+  check before a message appears. There is no mark-as-read or dismissal control.
+- Orders, patient test records, runs, and assay definitions displayed are those
+  created or opened in this browser session. Live changes persist in PostgreSQL,
+  but the backend does not expose list-all endpoints for those resources. Keep
+  returned IDs to reopen patient test records and runs after reloading.
+- Patient test records and material-consuming test runs are separate workflows.
+
+### Login token
+
+The frontend stores the current token in Session Storage under `clms.token` for
+`http://localhost:3000`. In browser Developer Tools, use Application/Storage, or run
+`sessionStorage.getItem("clms.token")` in the Console. Paste the token into Swagger's
+Authorize dialog when demonstrating the API. Treat it like a password and keep it
+out of recordings. Sessions expire after 30 minutes; logout, lockout, and password
+changes can revoke them sooner.
+
+### Practice mode and local development
 
 Choose **Explore sample workspace** to rehearse with labeled in-memory sample
 records. Sample requests are simulated and never contact the backend. Changes are
@@ -69,6 +135,7 @@ button-action switch. No frontend build or package installation is required.
 | `public/js/api.js` | HTTP requests, token headers, error messages, and data refresh |
 | `public/js/pages.js` | Login layout, navigation, and one HTML function per screen |
 | `public/js/forms.js` | Form display and named save functions such as `savePatient()` |
+| `public/js/release-features.js` | Patient test records, soft deletion, supply orders, availability labels, and notifications |
 | `public/js/helpers.js` | Shared inputs, dialogs, tables, formatting, and messages |
 | `public/js/sample-data.js` | Browser-only sample records and simulated requests |
 | `public/styles.css` | Colors, layout, controls, and responsive styles |
