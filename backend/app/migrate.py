@@ -47,6 +47,27 @@ def migrate():
             if "expiry_notified" not in columns:
                 connection.execute(text("ALTER TABLE inventory_items ADD COLUMN expiry_notified BOOLEAN NOT NULL DEFAULT FALSE"))
 
+            if inspector.has_table("physician_test_orders"):
+                columns = {
+                    column["name"]: column
+                    for column in inspector.get_columns(
+                        "physician_test_orders"
+                    )
+                }
+
+                if "physician_id" not in columns:
+                    connection.execute(text(
+                        "ALTER TABLE physician_test_orders "
+                        "ADD COLUMN physician_id INTEGER "
+                        "REFERENCES physicians(id)"
+                    ))
+
+                if ("provider_id" in columns and not columns["provider_id"]["nullable"]):
+                    connection.execute(text(
+                        "ALTER TABLE physician_test_orders "
+                        "ALTER COLUMN provider_id DROP NOT NULL"
+                    ))
+
         Base.metadata.create_all(bind=connection)
 
 
