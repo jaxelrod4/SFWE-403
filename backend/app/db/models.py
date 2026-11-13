@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey, Numeric, CheckConstraint, UniqueConstraint, func
 from sqlalchemy.orm import relationship
 from app.db.database import Base
-from app.db.enums import UserRole, NotificationType
+from app.db.enums import UserRole, NotificationType, SampleType
 
 
 class UserAccount(Base):
@@ -272,3 +272,11 @@ class Notification(Base):
     is_read = Column(Boolean, nullable=False, default=False)
     user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
     user_account = relationship("UserAccount", back_populates="notifications")
+
+
+class Sample(Base):
+    __tablename__ ="samples"
+    id = Column(Integer, primary_key=True)
+    amount = Column(Numeric(12, 3), nullable=false, default=0)
+    units = Column(String, nullable=false)
+    sampleType = Column(Enum(SampleType), nullable=false)
