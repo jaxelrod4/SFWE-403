@@ -364,3 +364,59 @@ class SupplyOrderResponse(BaseModel):
     status: str
     ordered_by_user_id: int
     created_at: datetime
+
+class PhysicianCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=100)
+    clinic: str | None = Field(default=None, max_length=200)
+    phone_number: str | None = Field(default=None, max_length=30)
+    user_id: int | None = Field(default=None, gt=0)
+
+
+class PhysicianResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str | None
+    clinic: str | None
+    phone_number: str | None
+    user_id: int | None
+
+class PhysicianTestOrderCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    patient_id: int = Field(gt=0)
+    physician_id: int = Field(gt=0)
+    test_definition_ids: list[int] = Field(min_length=1)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("test_definition_ids")
+    @classmethod
+    def valid_test_ids(cls, values: list[int]) -> list[int]:
+        if any(value <= 0 for value in values):
+            raise ValueError("Test IDs must be positive")
+
+        if len(values) != len(set(values)):
+            raise ValueError("Select each test only once")
+
+        return values
+
+
+class PhysicianTestOrderItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    test_definition_id: int
+    test_run_id: int
+
+
+class PhysicianTestOrderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    patient_id: int
+    physician_id: int | None
+    provider_id: int | None
+    entered_by_user_id: int
+    source: str
+    notes: str | None
+    created_at: datetime
+    items: list[PhysicianTestOrderItemResponse]

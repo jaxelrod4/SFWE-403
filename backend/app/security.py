@@ -66,3 +66,9 @@ def require_roles(*roles: UserRole):
 
 require_manager = require_roles(UserRole.manager)
 require_lab_staff = require_roles(UserRole.manager, UserRole.collector, UserRole.technician, UserRole.cashier)
+
+require_order_entry = require_roles(
+    UserRole.manager,
+    UserRole.collector,
+    UserRole.technician
+)
