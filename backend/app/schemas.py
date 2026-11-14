@@ -199,6 +199,15 @@ class PatientRecordCreate(BaseModel):
     result: str | None = None
     status: str = Field(default="Pending", min_length=1)
 
+    physician_id: int | None = Field(default=None, gt=0)
+
+    sample_id: str | None = Field(default=None, min_length=1)
+    sample_type: str | None = Field(default=None, min_length=1)
+    collection_date: date | None = None
+
+    insurance_provider: str | None = Field(default=None, min_length=1)
+    insurance_policy: str | None = Field(default=None, min_length=1)
+
 
 class PatientRecordUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -207,6 +216,15 @@ class PatientRecordUpdate(BaseModel):
     test_date: date | None = None
     result: str | None = None
     status: str | None = Field(default=None, min_length=1)
+
+    physician_id: int | None = Field(default=None, gt=0)
+
+    sample_id: str | None = Field(default=None, min_length=1)
+    sample_type: str | None = Field(default=None, min_length=1)
+    collection_date: date | None = None
+
+    insurance_provider: str | None = Field(default=None, min_length=1)
+    insurance_policy: str | None = Field(default=None, min_length=1)
 
     @field_validator("test_type", "test_date", "status")
     @classmethod
@@ -225,6 +243,15 @@ class PatientRecordOut(BaseModel):
     test_date: date
     result: str | None = None
     status: str
+
+    physician_id: int | None = None
+
+    sample_id: str | None = None
+    sample_type: str | None = None
+    collection_date: date | None = None
+
+    insurance_provider: str | None = None
+    insurance_policy: str | None = None
 
 
 class InventoryRemove(BaseModel):

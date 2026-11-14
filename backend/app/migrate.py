@@ -38,6 +38,36 @@ def migrate():
                     "ALTER TABLE patient_records ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE"
                 ))
 
+            if "physician_id" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN physician_id INTEGER REFERENCES providers(id)"
+                ))
+
+            if "sample_id" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN sample_id VARCHAR"
+                ))
+
+            if "sample_type" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN sample_type VARCHAR"
+                ))
+
+            if "collection_date" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN collection_date DATE"
+                ))
+
+            if "insurance_provider" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN insurance_provider VARCHAR"
+                ))
+
+            if "insurance_policy" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN insurance_policy VARCHAR"
+                ))
+
         if inspector.has_table("inventory_items"):
             columns = {column["name"] for column in inspector.get_columns("inventory_items")}
             if "max_quantity" not in columns:
