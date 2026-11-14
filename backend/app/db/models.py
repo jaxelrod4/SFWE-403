@@ -43,7 +43,7 @@ class PatientRecord(Base):
     result = Column(String, nullable=True)
     status = Column(String, nullable=False, default="Pending")
 
-    physician_id = Column(Integer, ForeignKey("providers.id"), nullable=True)
+    physician_id = Column(Integer, ForeignKey("physicians.id"), nullable=True)
 
     sample_id = Column(String, nullable=True)
     sample_type = Column(String, nullable=True)
@@ -56,7 +56,7 @@ class PatientRecord(Base):
     deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     patient = relationship("Patient", back_populates="records")
-    physician = relationship("Provider")
+    physician = relationship("Physician")
     
 
 class Provider(Base):

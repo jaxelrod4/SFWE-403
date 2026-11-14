@@ -20,7 +20,7 @@ def create_patient_record(
         raise HTTPException(404, "Patient not found")
 
     if data.physician_id is not None:
-        physician = db.get(models.Provider, data.physician_id)
+        physician = db.get(models.Physician, data.physician_id)
 
         if physician is None:
             raise HTTPException(404, "Physician not found")
@@ -76,7 +76,7 @@ def update_patient_record(
     physician_id = update_data.get("physician_id")
 
     if physician_id is not None:
-        physician = db.get(models.Provider, physician_id)
+        physician = db.get(models.Physician, physician_id)
 
         if physician is None:
             raise HTTPException(404, "Physician not found")
