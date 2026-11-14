@@ -272,3 +272,69 @@ class Notification(Base):
     is_read = Column(Boolean, nullable=False, default=False)
     user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
     user_account = relationship("UserAccount", back_populates="notifications")
+
+class Physician(Base):
+    __tablename__ = "physicians"
+
+    id = Column(Integer, primary_key=True)
+
+    name = Column(String(100), nullable=False)
+    clinic = Column(String(200), nullable=True)
+    phone_number = Column(String(30), nullable=True)
+
+    user_id = Column(
+        ForeignKey("user_accounts.id"),
+        unique=True,
+        nullable=True
+    )
+
+    user_account = relationship("UserAccount")
+    
+class PhysicianTestOrder(Base):
+    __tablename__ = "physician_test_orders"
+    id = Column(Integer, primary_key=True)
+    patient_id = Column(
+        ForeignKey("patients.id"),
+        nullable=False,
+        index=True)
+    # Retained for previously created orders.
+    provider_id = Column(
+        ForeignKey("providers.id"),
+        nullable=True)
+    # Used for new physician orders.
+    physician_id = Column(
+        ForeignKey("physicians.id"),
+        nullable=True)
+    entered_by_user_id = Column(
+        ForeignKey("user_accounts.id"),
+        nullable=False)
+    source = Column(
+        String(20),
+        nullable=False,
+        default="telephone",
+        server_default="telephone")
+    notes = Column(String(1000), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False)
+    items = relationship(
+        "PhysicianTestOrderItem",
+        back_populates="order",
+        order_by="PhysicianTestOrderItem.id")
+
+class PhysicianTestOrderItem(Base):
+    __tablename__ = "physician_test_order_items"
+    id = Column(Integer, primary_key=True)
+    order_id = Column(ForeignKey("physician_test_orders.id"), nullable=False, index=True)
+    test_definition_id = Column(ForeignKey("lab_test_definitions.id"), nullable=False)
+    test_run_id = Column(ForeignKey("lab_test_runs.id"), nullable=False, unique=True)
+    order = relationship("PhysicianTestOrder", back_populates="items")
+    
+    __table_args__ = (
+        UniqueConstraint(
+            "order_id",
+            "test_definition_id",
+            name="uq_physician_order_test"
+        ),
+    )
