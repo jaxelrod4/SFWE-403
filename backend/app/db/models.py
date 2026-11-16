@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Date, DateTime, Boolean, Enum, ForeignKey, Numeric, CheckConstraint, UniqueConstraint, func
 from sqlalchemy.orm import relationship
 from app.db.database import Base
-from app.db.enums import UserRole, NotificationType
+from app.db.enums import UserRole, NotificationType, SampleType
 
 
 class UserAccount(Base):
@@ -31,6 +31,7 @@ class Patient(Base):
     phone_number = Column(String)
     user_account = relationship("UserAccount", back_populates="patient")
     records = relationship("PatientRecord", back_populates="patient")
+    samples = relationship("Sample", back_populates="patient")
 
 class PatientRecord(Base):
     __tablename__ = "patient_records"
@@ -187,6 +188,7 @@ class LabTestRun(Base):
             name="ck_lab_test_run_status"
         ),
     )
+    sample = relationship("Sample", back_populates="test_run", uselist=False)
 
 
 class LabTestConsumption(Base):
@@ -273,6 +275,24 @@ class Notification(Base):
     user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
     user_account = relationship("UserAccount", back_populates="notifications")
 
+
+class Sample(Base):
+    __tablename__ ="samples"
+    id = Column(Integer, primary_key=True)
+    barcode = Column(String(20), unique=True, index=True, nullable=True)
+    barcode_printed = Column(Boolean, nullable=False, default=False)
+    amount = Column(Numeric(12, 3), nullable=False)
+    units = Column(String, nullable=False)
+    sample_type = Column(Enum(SampleType), nullable=False)
+    patient_id = Column(ForeignKey("patients.id"), nullable=False, index=True)
+    test_run_id = Column(ForeignKey("lab_test_runs.id"), nullable=True, unique=True)
+    collected_by_user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+    collected_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    patient = relationship("Patient", back_populates="samples")
+    test_run = relationship("LabTestRun", back_populates="sample")
+    collected_by = relationship("UserAccount")
+
+    
 class Physician(Base):
     __tablename__ = "physicians"
 
