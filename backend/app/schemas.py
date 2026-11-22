@@ -138,6 +138,60 @@ class StaffAccountCreate(BaseModel):
 class StaffOut(StaffSummary):
     user_account: UserAccountSummary
 
+class LaboratoryCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str
+    address: str
+    phone_number: str
+    email: str
+
+    @field_validator("name", "address", "phone_number")
+    @classmethod
+    def required_text(cls, value: str) -> str:
+        if not value:
+            raise ValueError("Must not be blank")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value.count("@") != 1 or not all(value.split("@")) or any(c.isspace() for c in value):
+            raise ValueError("Enter a valid email address")
+        return value
+
+class LaboratoryUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str | None = None
+    address: str | None = None
+    phone_number: str | None = None
+    email: str | None = None
+
+    @field_validator("name", "address", "phone_number")
+    @classmethod
+    def required_text(cls, value: str | None) -> str:
+        if value is None or not value:
+            raise ValueError("Must not be blank")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("Email cannot be null")
+        return LaboratoryCreate.valid_email(value)
+
+class LaboratoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    address: str
+    phone_number: str
+    email: str
+
 class NotificationOut(NotificationSummary):
     user_account:  UserAccountSummary
     

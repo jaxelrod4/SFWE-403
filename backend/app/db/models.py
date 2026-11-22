@@ -79,6 +79,13 @@ class Staff(Base):
     phone_number = Column(String, nullable=False)
     user_account = relationship("UserAccount", back_populates="staff")
 
+class Laboratory(Base):
+    __tablename__ = "laboratories"
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    address = Column(String, nullable=False)
+    phone_number = Column(String, nullable=False)
+    email = Column(String, nullable=False)
 
 class LoginSession(Base):
     __tablename__ = "login_sessions"
