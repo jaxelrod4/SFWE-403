@@ -22,3 +22,7 @@ def get_patient(patient_id: int, db: Session = Depends(get_db)):
 @router.patch("/{patient_id}", response_model=schemas.PatientOut)
 def update_patient(patient_id: int, data: schemas.PatientUpdate, db: Session = Depends(get_db)):
     return patient_service.update_patient(db, patient_id, data)
+
+@router.get("/{patient_id}/lab-history", response_model=schemas.PatientLabHistoryOut)
+def get_patient_lab_history(patient_id: int, db: Session = Depends(get_db)):
+    return patient_service.get_patient_lab_history(db, patient_id)

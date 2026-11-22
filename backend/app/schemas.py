@@ -499,3 +499,16 @@ class SampleResponse(BaseModel):
     units: str
     collected_by_user_id: int
     collected_at: datetime
+
+
+class SampleHistoryOut(SampleResponse):
+    barcode: str | None = None
+    test_name: str | None = None
+    test_status: str | None = None
+    started_at: datetime | None = None
+
+
+class PatientLabHistoryOut(BaseModel):
+    patient_id: int
+    samples: list[SampleHistoryOut]
+    test_records: list[PatientRecordOut]
