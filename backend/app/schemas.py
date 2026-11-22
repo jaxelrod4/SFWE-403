@@ -138,6 +138,60 @@ class StaffAccountCreate(BaseModel):
 class StaffOut(StaffSummary):
     user_account: UserAccountSummary
 
+class LaboratoryCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str
+    address: str
+    phone_number: str
+    email: str
+
+    @field_validator("name", "address", "phone_number")
+    @classmethod
+    def required_text(cls, value: str) -> str:
+        if not value:
+            raise ValueError("Must not be blank")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value.count("@") != 1 or not all(value.split("@")) or any(c.isspace() for c in value):
+            raise ValueError("Enter a valid email address")
+        return value
+
+class LaboratoryUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str | None = None
+    address: str | None = None
+    phone_number: str | None = None
+    email: str | None = None
+
+    @field_validator("name", "address", "phone_number")
+    @classmethod
+    def required_text(cls, value: str | None) -> str:
+        if value is None or not value:
+            raise ValueError("Must not be blank")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("Email cannot be null")
+        return LaboratoryCreate.valid_email(value)
+
+class LaboratoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    address: str
+    phone_number: str
+    email: str
+
 class NotificationOut(NotificationSummary):
     user_account:  UserAccountSummary
     
@@ -199,6 +253,15 @@ class PatientRecordCreate(BaseModel):
     result: str | None = None
     status: str = Field(default="Pending", min_length=1)
 
+    physician_id: int | None = Field(default=None, gt=0)
+
+    sample_id: str | None = Field(default=None, min_length=1)
+    sample_type: str | None = Field(default=None, min_length=1)
+    collection_date: date | None = None
+
+    insurance_provider: str | None = Field(default=None, min_length=1)
+    insurance_policy: str | None = Field(default=None, min_length=1)
+
 
 class PatientRecordUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -207,6 +270,15 @@ class PatientRecordUpdate(BaseModel):
     test_date: date | None = None
     result: str | None = None
     status: str | None = Field(default=None, min_length=1)
+
+    physician_id: int | None = Field(default=None, gt=0)
+
+    sample_id: str | None = Field(default=None, min_length=1)
+    sample_type: str | None = Field(default=None, min_length=1)
+    collection_date: date | None = None
+
+    insurance_provider: str | None = Field(default=None, min_length=1)
+    insurance_policy: str | None = Field(default=None, min_length=1)
 
     @field_validator("test_type", "test_date", "status")
     @classmethod
@@ -225,6 +297,15 @@ class PatientRecordOut(BaseModel):
     test_date: date
     result: str | None = None
     status: str
+
+    physician_id: int | None = None
+
+    sample_id: str | None = None
+    sample_type: str | None = None
+    collection_date: date | None = None
+
+    insurance_provider: str | None = None
+    insurance_policy: str | None = None
 
 
 class InventoryRemove(BaseModel):
@@ -418,3 +499,16 @@ class SampleResponse(BaseModel):
     units: str
     collected_by_user_id: int
     collected_at: datetime
+
+
+class SampleHistoryOut(SampleResponse):
+    barcode: str | None = None
+    test_name: str | None = None
+    test_status: str | None = None
+    started_at: datetime | None = None
+
+
+class PatientLabHistoryOut(BaseModel):
+    patient_id: int
+    samples: list[SampleHistoryOut]
+    test_records: list[PatientRecordOut]

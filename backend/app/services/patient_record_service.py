@@ -19,7 +19,21 @@ def create_patient_record(
     if not patient:
         raise HTTPException(404, "Patient not found")
 
-    record = models.PatientRecord(**data.model_dump())
+    if data.physician_id is not None:
+        physician = db.get(models.Physician, data.physician_id)
+
+        if physician is None:
+            raise HTTPException(404, "Physician not found")
+
+    record_data = data.model_dump()
+
+    if record_data["insurance_provider"] is None:
+        record_data["insurance_provider"] = patient.insurance_provider
+
+    if record_data["insurance_policy"] is None:
+        record_data["insurance_policy"] = patient.insurance_policy
+
+    record = models.PatientRecord(**record_data)
 
     db.add(record)
 
@@ -58,6 +72,14 @@ def update_patient_record(
     record = get_patient_record(db, record_id)
 
     update_data = data.model_dump(exclude_unset=True)
+
+    physician_id = update_data.get("physician_id")
+
+    if physician_id is not None:
+        physician = db.get(models.Physician, physician_id)
+
+        if physician is None:
+            raise HTTPException(404, "Physician not found")
 
     for field, value in update_data.items():
         setattr(record, field, value)

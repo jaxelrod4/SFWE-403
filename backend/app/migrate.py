@@ -6,6 +6,9 @@ from app.db import models  # Register tables before create_all.
 
 def migrate():
     with engine.begin() as connection:
+        # Create any missing tables before applying column migrations.
+        Base.metadata.create_all(bind=connection)
+
         inspector = inspect(connection)
 
         if inspector.has_table("user_accounts"):
@@ -38,6 +41,48 @@ def migrate():
                     "ALTER TABLE patient_records ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE"
                 ))
 
+            if "physician_id" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records "
+                    "ADD COLUMN physician_id INTEGER REFERENCES physicians(id)"
+                ))
+            else:
+                foreign_keys = inspector.get_foreign_keys("patient_records")
+
+                for fk in foreign_keys:
+                    if "physician_id" in fk["constrained_columns"]:
+                        if fk["referred_table"] != "physicians":
+                            raise RuntimeError(
+                                "patient_records.physician_id references an older "
+                                "table. Existing physician associations must be "
+                                "migrated before continuing."
+                            )
+
+            if "sample_id" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN sample_id VARCHAR"
+                ))
+
+            if "sample_type" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN sample_type VARCHAR"
+                ))
+
+            if "collection_date" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN collection_date DATE"
+                ))
+
+            if "insurance_provider" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN insurance_provider VARCHAR"
+                ))
+
+            if "insurance_policy" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE patient_records ADD COLUMN insurance_policy VARCHAR"
+                ))
+
         if inspector.has_table("inventory_items"):
             columns = {column["name"] for column in inspector.get_columns("inventory_items")}
             if "max_quantity" not in columns:
@@ -47,29 +92,24 @@ def migrate():
             if "expiry_notified" not in columns:
                 connection.execute(text("ALTER TABLE inventory_items ADD COLUMN expiry_notified BOOLEAN NOT NULL DEFAULT FALSE"))
 
-            if inspector.has_table("physician_test_orders"):
-                columns = {
-                    column["name"]: column
-                    for column in inspector.get_columns(
-                        "physician_test_orders"
-                    )
-                }
+        if inspector.has_table("physician_test_orders"):
+            columns = {
+                column["name"]: column
+                for column in inspector.get_columns("physician_test_orders")
+            }
 
-                if "physician_id" not in columns:
-                    connection.execute(text(
-                        "ALTER TABLE physician_test_orders "
-                        "ADD COLUMN physician_id INTEGER "
-                        "REFERENCES physicians(id)"
-                    ))
+            if "physician_id" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE physician_test_orders "
+                    "ADD COLUMN physician_id INTEGER "
+                    "REFERENCES physicians(id)"
+                ))
 
-                if ("provider_id" in columns and not columns["provider_id"]["nullable"]):
-                    connection.execute(text(
-                        "ALTER TABLE physician_test_orders "
-                        "ALTER COLUMN provider_id DROP NOT NULL"
-                    ))
-
-        Base.metadata.create_all(bind=connection)
-
+            if "provider_id" in columns and not columns["provider_id"]["nullable"]:
+                connection.execute(text(
+                    "ALTER TABLE physician_test_orders "
+                    "ALTER COLUMN provider_id DROP NOT NULL"
+                ))
 
 if __name__ == "__main__":
     migrate()

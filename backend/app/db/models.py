@@ -35,15 +35,29 @@ class Patient(Base):
 
 class PatientRecord(Base):
     __tablename__ = "patient_records"
+
     id = Column(Integer, primary_key=True)
     patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False)
+
     test_type = Column(String, nullable=False)
     test_date = Column(Date, nullable=False)
     result = Column(String, nullable=True)
     status = Column(String, nullable=False, default="Pending")
+
+    physician_id = Column(Integer, ForeignKey("physicians.id"), nullable=True)
+
+    sample_id = Column(String, nullable=True)
+    sample_type = Column(String, nullable=True)
+    collection_date = Column(Date, nullable=True)
+
+    insurance_provider = Column(String, nullable=True)
+    insurance_policy = Column(String, nullable=True)
+
     is_deleted = Column(Boolean, nullable=False, default=False)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
+
     patient = relationship("Patient", back_populates="records")
+    physician = relationship("Physician")
     
 
 class Provider(Base):
@@ -65,6 +79,13 @@ class Staff(Base):
     phone_number = Column(String, nullable=False)
     user_account = relationship("UserAccount", back_populates="staff")
 
+class Laboratory(Base):
+    __tablename__ = "laboratories"
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    address = Column(String, nullable=False)
+    phone_number = Column(String, nullable=False)
+    email = Column(String, nullable=False)
 
 class LoginSession(Base):
     __tablename__ = "login_sessions"
