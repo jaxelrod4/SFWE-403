@@ -72,3 +72,5 @@ require_order_entry = require_roles(
     UserRole.collector,
     UserRole.technician
 )
+
+require_collector = require_roles(UserRole.collector)

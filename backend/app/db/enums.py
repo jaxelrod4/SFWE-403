@@ -13,3 +13,9 @@ class UserRole(str, enum.Enum):
 class NotificationType(str, enum.Enum):
     low_inventory = "low_inventory"
     stock_expiring = "stock_expiring"
+
+class SampleType(str, enum.Enum):
+    blood = "blood"
+    urine = "urine"
+    tissue = "tissue"
+    

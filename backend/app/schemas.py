@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.db.enums import UserRole, NotificationType
+from app.db.enums import UserRole, NotificationType, SampleType
 from decimal import Decimal
 
 class PatientCreate(BaseModel):
@@ -420,3 +420,28 @@ class PhysicianTestOrderResponse(BaseModel):
     notes: str | None
     created_at: datetime
     items: list[PhysicianTestOrderItemResponse]
+
+
+class SampleCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    patient_id: int = Field(gt=0)
+    test_run_id: int | None = Field(default=None, gt=0)
+    sample_type: SampleType
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    units: str = Field(min_length=1, max_length=20)
+
+
+class SampleResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    barcode: str
+    barcode_printed: bool
+    patient_id: int
+    test_run_id: int | None
+    sample_type: SampleType
+    amount: Decimal
+    units: str
+    collected_by_user_id: int
+    collected_at: datetime
