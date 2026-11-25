@@ -200,3 +200,7 @@ There is no mark-as-read API exposed by the merged backend.
 Patient records, orders, and runs displayed by the demo are session-scoped lists.
 The backend persists their changes; it does not expose list-all endpoints for
 these resources. Keep returned IDs to reopen records and runs after reloading.
+
+## Operational Reports
+
+In the live workspace, sign in as a technician or manager and open **Operational Reports**. Start with a run ID supplied by a manager through **Test runs**, then record its result receipt. Log a maintenance event using the same machine ID and generate a report that covers both events. Date filters use UTC. A linked specimen provides the collection timestamp for turnaround. See the [frontend guide](docs/frontend-guide.md#operational-reports) for a complete walkthrough.
