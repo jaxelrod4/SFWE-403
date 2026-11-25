@@ -400,3 +400,28 @@ class MachineMaintenance(Base):
     __table_args__ = (
         CheckConstraint("downtime_minutes >= 0", name="ck_machine_maintenance_downtime"),
     )
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+
+    id = Column(Integer, primary_key=True)
+    occurred_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    actor_id = Column(ForeignKey("user_accounts.id"), nullable=True)
+    action = Column(String(80), nullable=False)
+    method = Column(String(8), nullable=False)
+    route = Column(String(200), nullable=False)
+    resource_id = Column(Integer, nullable=True)
+
+
+class TestPayment(Base):
+    __tablename__ = "test_payments"
+
+    id = Column(Integer, primary_key=True)
+    run_id = Column(ForeignKey("lab_test_runs.id"), nullable=False, unique=True)
+    recorded_by_user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+    amount = Column(Numeric(12, 2), nullable=False)
+    method = Column(String(10), nullable=False)
+    paid_at = Column(DateTime(timezone=True), nullable=False, index=True)
+
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_test_payment_positive"),)
