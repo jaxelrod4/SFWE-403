@@ -45,6 +45,7 @@ If no manager exists yet, run the bootstrap command in the backend setup below.
 | Patient records | Create and edit test results; managers can soft-delete a test record while keeping its patient profile |
 | Inventory | Create materials with capacity and expiry, receive supplies, remove quantities with reasons, view removal history, check availability, and place supply orders |
 | Test runs | Define material requirements, create/open a run, start it once, and inspect consumption; the backend rejects expired materials and insufficient stock |
+| Operational Reports | Technicians and managers can record result receipts, log maintenance, and report turnaround, per-machine performance, and downtime |
 | Team & access | Create staff profiles and standalone logins, and unlock accounts |
 | Notifications | Managers can view saved low-stock and expiry messages from their own account |
 | Request activity | Inspect the last 40 requests and responses, with passwords and tokens redacted |
@@ -143,6 +144,18 @@ button-action switch. No frontend build or package installation is required.
 Follow a patient creation request through `handleAction()` → `openPatientForm()` →
 `savePatient()` → `sendRequest()` → FastAPI → `refreshPageData()` → `renderPage()`.
 The backend remains responsible for validation, permissions, and database writes.
+
+## Operational Reports
+
+SXFT2-32 implements ConOps §6.5.4. Run the standard migration to create the reporting tables, then sign in as a technician or manager and open **Operational Reports**. Use **Record result receipt** on a started run and **Log maintenance** for calibration, preventive maintenance, or repair. Use a consistent machine ID and select inclusive UTC dates in **Generate report**.
+
+| Measure | Definition |
+| --- | --- |
+| Specimen turnaround | Collection to result receipt for runs with a linked specimen and timestamps in order |
+| Machine performance | Recorded completions and average run start to result receipt per machine |
+| Machine maintenance | Maintenance events and the sum of logged downtime minutes per machine |
+
+The reporting period uses the result receipt date for runs and the performed date for maintenance. Machine IDs are trimmed and uppercased. Run results and maintenance events are entered by staff. The report presents operational measurements without patient details. See the [frontend guide](frontend/docs/frontend-guide.md#operational-reports) and [handoff guide](task-handoff-guide/README.md#sxft2-32-operational-reports) for the demo and API workflow.
 
 ## Task handoff guide
 
