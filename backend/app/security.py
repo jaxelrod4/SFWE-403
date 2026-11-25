@@ -47,6 +47,8 @@ def get_current_session(
         raise unauthorized
     if (session.user_account.failed_login_attempts or 0) >= MAX_LOGIN_ATTEMPTS:
         raise unauthorized
+    if "audit_event" in db.info:
+        db.info["audit_actor"] = session.user_account.id
     return session
 
 
