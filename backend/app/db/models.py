@@ -379,3 +379,24 @@ class PhysicianTestOrderItem(Base):
             name="uq_physician_order_test"
         ),
     )
+
+class OperationalRunResult(Base):
+    __tablename__ = "operational_run_results"
+
+    run_id = Column(ForeignKey("lab_test_runs.id"), primary_key=True)
+    machine_id = Column(String(80), nullable=False)
+    received_at = Column(DateTime(timezone=True), nullable=False, index=True)
+
+
+class MachineMaintenance(Base):
+    __tablename__ = "machine_maintenance"
+
+    id = Column(Integer, primary_key=True)
+    machine_id = Column(String(80), nullable=False)
+    kind = Column(String(24), nullable=False)
+    performed_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    downtime_minutes = Column(Integer, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("downtime_minutes >= 0", name="ck_machine_maintenance_downtime"),
+    )
