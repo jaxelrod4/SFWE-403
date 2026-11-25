@@ -133,7 +133,8 @@ async function sendRequest(method, path, requestData) {
       path: path,
       status: status,
       body: hideSecrets(requestData),
-      data: hideSecrets(responseData),
+      data: status === 200 && path.startsWith("/api/reports/test-activity?")
+        ? "[Restricted test activity report]" : hideSecrets(responseData),
       ms: Math.round(performance.now() - startTime),
       sample: wasSampleRequest,
       time: new Date().toLocaleTimeString(),
