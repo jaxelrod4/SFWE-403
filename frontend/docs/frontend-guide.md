@@ -524,3 +524,15 @@ docker compose up -d --build --no-deps frontend
 The syntax check reads the browser scripts, checks their shared declarations, and checks server.mjs. It does not call the API or replace browser testing. For optional development without rebuilding, stop the Docker frontend with docker compose stop frontend, keep the backend running, and run npm start inside frontend. Ctrl+C stops that development server.
 
 Presenter summary: Our frontend draws screens from loaded records, reads form inputs into objects, and sends those objects to FastAPI. FastAPI checks permissions and validates and saves the data. The frontend then refreshes its lists and redraws the screen. Sample mode is only for rehearsal; a live login demonstrates the actual endpoints.
+
+## Operational Reports
+
+1. Run the normal backend migration. Sign in to the live workspace as a technician or manager.
+2. Have a manager create and start a test run in **Test runs**. To demonstrate collection-to-result turnaround, first have a collector create a specimen through `POST /api/samples/` in Swagger with the run ID in `test_run_id`.
+3. Open **Operational Reports → Record result receipt**. Enter the started run ID, machine ID, and receipt time at or after the run start. Enter the time in your browser's local time zone.
+4. Open **Log maintenance**. Use the same machine ID, choose calibration, preventive maintenance, or repair, and enter the performed time and actual downtime in minutes.
+5. Open **Generate report**. Pick inclusive UTC dates that cover both events. Check the completed-run count, measured specimen turnaround count and average, per-machine run counts and durations, and maintenance history and downtime.
+
+A run without a linked specimen contributes to machine performance. The specimen turnaround measurement requires a valid collection-to-receipt interval. An empty date range shows zero counts and no duration averages. The report uses manually recorded events. This page is available in the live workspace.
+
+`public/js/release-features.js` provides the dialogs and report tables. `public/js/state.js` controls navigation visibility. The FastAPI router enforces access for technicians and managers and calculates no metrics in the browser.
