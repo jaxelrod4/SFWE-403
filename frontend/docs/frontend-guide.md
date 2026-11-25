@@ -536,3 +536,12 @@ Presenter summary: Our frontend draws screens from loaded records, reads form in
 A run without a linked specimen contributes to machine performance. The specimen turnaround measurement requires a valid collection-to-receipt interval. An empty date range shows zero counts and no duration averages. The report uses manually recorded events. This page is available in the live workspace.
 
 `public/js/release-features.js` provides the dialogs and report tables. `public/js/state.js` controls navigation visibility. The FastAPI router enforces access for technicians and managers and calculates no metrics in the browser.
+
+## Reports and audit
+
+- **Financial report** is manager-only. First have a cashier or manager use **Record test payment** with a run ID, the USD amount received, the payment method, and local payment time. Generate the report to view totals, the average payment, and the method breakdown.
+- **Inventory report** is manager-only. Receive stock, record a manual removal, and start a run that uses the item. The report shows each movement separately and displays current stock and expiry.
+- **Audit log** is manager-only. Select the dates and use **Next page** to browse older events. The database records committed actions and rejected login attempts.
+- **Test activity** is available to laboratory staff. Use a period that covers run creation, collection, testing, or result receipt. The report also displays manual patient test record changes. Use fictional patients when demonstrating this screen.
+
+Report dates are inclusive UTC dates. The **Request activity** drawer is a browser troubleshooting aid. **Audit log** is the persistent server view. The report forms and tables live in `public/js/reporting.js`. The backend handles role enforcement and calculations.
