@@ -153,3 +153,15 @@ Install backend/requirements-dev.txt into a local virtual environment first if n
 For every task, compare the backend behavior above with the complete Jira acceptance criteria, demonstrate the relevant successful and denied requests, and finish any required frontend or deployment checks. Mark the Jira issue Done only when its full agreed scope is satisfied. This document marks code status; it does not change Jira statuses.
 
 Suggested team message: Several access-management APIs are already available on brandons-branch. Please use this guide to find the services, endpoints, and tests for your story before building overlapping code. Password changes and unlocking are implemented; lockout also has email integration awaiting environment checks. Patient updates remain open, and Unique Password needs its intended uniqueness rule confirmed.
+
+## SXFT2-32 Operational Reports
+
+The report covers ConOps §6.5.4 for technicians and managers. Run the standard migration to create `operational_run_results` and `machine_maintenance` in existing installations.
+
+| API | Purpose |
+| --- | --- |
+| `PUT /api/operations/runs/{run_id}/result` | Record the machine ID and result-received timestamp for a started run. Repeating the same receipt is safe. |
+| `POST /api/operations/maintenance` | Log a machine ID, maintenance type, performed timestamp, and nonnegative downtime minutes. |
+| `GET /api/operations/report?start=YYYY-MM-DD&end=YYYY-MM-DD` | Return aggregate turnaround and machine metrics plus maintenance history for inclusive UTC dates. |
+
+The report uses the existing specimen-to-run link for collection time and the run's recorded start time for machine duration. Enter machine activity in the live frontend or Swagger. Write timestamps with a UTC offset. Section [Operational Reports](../frontend/docs/frontend-guide.md#operational-reports) walks through the demo. The code is in `backend/app/routers/operations.py`, `backend/app/services/operations_service.py`, and `backend/app/db/models.py`. Tests cover permissions, repeated receipts, a run without a linked specimen, date boundaries, and empty results.
