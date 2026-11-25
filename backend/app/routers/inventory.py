@@ -22,9 +22,10 @@ def list_items(db: Session = Depends(get_db)):
 def receive_supplies(
     item_id: int,
     data: schemas.InventoryReceive,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    manager=Depends(require_manager),
 ):
-    return inventory_service.receive_supplies(db, item_id, data)
+    return inventory_service.receive_supplies(db, item_id, data, manager.id)
 
 @router.post(
     "/{item_id}/remove",
