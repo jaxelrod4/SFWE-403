@@ -50,6 +50,20 @@ async function handleAction(action, button) {
     case "password":
       openPasswordForm();
       break;
+    case "report-financial":
+    case "report-inventory":
+    case "report-audit":
+    case "report-test-activity":
+      openReportingPeriod(action.slice("report-".length));
+      break;
+    case "report-payment":
+      openTestPaymentForm();
+      break;
+    case "report-audit-page":
+      await loadReportingView("audit", new URLSearchParams({
+        start: button.dataset.start, end: button.dataset.end, offset: button.dataset.offset,
+      }));
+      break;
     case "operations-report":
       openOperationalReport();
       break;
