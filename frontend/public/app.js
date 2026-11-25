@@ -50,6 +50,15 @@ async function handleAction(action, button) {
     case "password":
       openPasswordForm();
       break;
+    case "operations-report":
+      openOperationalReport();
+      break;
+    case "operations-result":
+      openResultReceiptForm();
+      break;
+    case "operations-maintenance":
+      openMachineMaintenanceForm();
+      break;
     case "notifications":
       await openNotifications();
       break;
