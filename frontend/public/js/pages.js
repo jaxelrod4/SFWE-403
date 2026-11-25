@@ -79,6 +79,7 @@ const pages = {
   records: ["people", "Patient records"],
   inventory: ["box", "Inventory"],
   tests: ["flask", "Test runs"],
+  operations: ["flask", "Operational Reports"],
   access: ["shield", "Team & access"],
 };
 function renderWorkspace() {
@@ -570,6 +571,9 @@ function renderPage() {
       break;
     case "tests":
       pageHtml = getTestsHtml();
+      break;
+    case "operations":
+      pageHtml = getOperationsHtml();
       break;
     case "access":
       pageHtml = getTeamHtml(refreshButton);
