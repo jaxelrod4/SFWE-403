@@ -46,6 +46,7 @@ If no manager exists yet, run the bootstrap command in the backend setup below.
 | Inventory | Create materials with capacity and expiry, receive supplies, remove quantities with reasons, view removal history, check availability, and place supply orders |
 | Test runs | Define material requirements, create/open a run, start it once, and inspect consumption; the backend rejects expired materials and insufficient stock |
 | Operational Reports | Technicians and managers can record result receipts, log maintenance, and report turnaround, per-machine performance, and downtime |
+| Reports & audit | Financial and inventory summaries, persistent audit events, test activity, and recording completed test payments |
 | Team & access | Create staff profiles and standalone logins, and unlock accounts |
 | Notifications | Managers can view saved low-stock and expiry messages from their own account |
 | Request activity | Inspect the last 40 requests and responses, with passwords and tokens redacted |
@@ -156,6 +157,10 @@ SXFT2-32 implements ConOps §6.5.4. Run the standard migration to create the rep
 | Machine maintenance | Maintenance events and the sum of logged downtime minutes per machine |
 
 The reporting period uses the result receipt date for runs and the performed date for maintenance. Machine IDs are trimmed and uppercased. Run results and maintenance events are entered by staff. The report presents operational measurements without patient details. See the [frontend guide](frontend/docs/frontend-guide.md#operational-reports) and [handoff guide](task-handoff-guide/README.md#sxft2-32-operational-reports) for the demo and API workflow.
+
+## Sprint 5 reporting and audit
+
+See the [Sprint 5 feature and code report](SPRINT-5-REPORT.md) for the five stories, their API and UI entry points, and a demo sequence. In the live workspace **Reports & audit** gives managers access to financial, inventory, and transaction audit reports, laboratory staff access to test activity, and cashiers and managers access to record completed test payments. Run the standard migration first.
 
 ## Task handoff guide
 
