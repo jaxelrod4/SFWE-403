@@ -6,6 +6,7 @@ import barcode
 from barcode.writer import ImageWriter
 
 from app import schemas
+from app.services.audit_service import identify_resource
 from app.db.models import Sample, Patient, LabTestRun, PhysicianTestOrder, PhysicianTestOrderItem
 
 
@@ -44,6 +45,7 @@ def create_sample(db: Session, data: schemas.SampleCreate, user_id: int):
         db.add(sample)
         db.flush()                              # INSERT runs, sample.id now exists
 
+        identify_resource(db, sample.id)
         sample.barcode = f"S{sample.id:06d}"    # e.g. S000042
         db.commit()                             # saves the row and the barcode together
 

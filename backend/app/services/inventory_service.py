@@ -62,7 +62,8 @@ def list_items(db: Session):
 def receive_supplies(
     db: Session,
     item_id: int,
-    data: schemas.InventoryReceive
+    data: schemas.InventoryReceive,
+    user_id: int,
 ):
     try:
         values_to_update = {"quantity": InventoryItem.quantity + data.quantity}
@@ -95,6 +96,10 @@ def receive_supplies(
                 detail="Received quantity would exceed the inventory limit"
             )
 
+        db.add(InventoryTransaction(
+            inventory_item_id=item_id, transaction_type="received", quantity=data.quantity,
+            reason="Supplies received", user_id=user_id,
+        ))
         db.commit()
         
     except Exception:
@@ -183,7 +188,7 @@ def list_transactions(db: Session, item_id: int):
 
     statement = (
         select(InventoryTransaction)
-        .where(InventoryTransaction.inventory_item_id == item_id)
+        .where(InventoryTransaction.inventory_item_id == item_id, InventoryTransaction.transaction_type == "removed")
         .order_by(
             InventoryTransaction.created_at.desc(),
             InventoryTransaction.id.desc()

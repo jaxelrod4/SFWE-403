@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.db import models
+from app.services.audit_service import identify_login
 from app.security import MAX_LOGIN_ATTEMPTS, SESSION_SECONDS, hash_password, token_digest, verify_password
 from app.services.notification_service import notify_manager_lockout
 
@@ -23,13 +24,18 @@ def login(db: Session, email: str, password: str) -> dict:
     invalid = HTTPException(401, "Invalid credentials or account locked", headers={"WWW-Authenticate": "Bearer"})
     valid = verify_password(password, user.password_hash if user else DUMMY_PASSWORD_HASH)
     if user is None or (user.failed_login_attempts or 0) >= MAX_LOGIN_ATTEMPTS:
-        db.rollback()
+        identify_login(db, None, accepted=False)
+        if "audit_event" in db.info:
+            db.commit()
+        else:
+            db.rollback()
         raise invalid
     if not valid:
         user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
         locked = user.failed_login_attempts == MAX_LOGIN_ATTEMPTS
         if locked:
             db.query(models.LoginSession).filter_by(user_id=user.id).delete()
+        identify_login(db, user.id, accepted=False)
         db.commit()
         if locked:
             notify_manager_lockout(db, user)
@@ -41,6 +47,7 @@ def login(db: Session, email: str, password: str) -> dict:
         token_hash=token_digest(token), user_id=user.id,
         expires_at=datetime.now(timezone.utc) + timedelta(seconds=SESSION_SECONDS),
     ))
+    identify_login(db, user.id, accepted=True)
     db.commit()
     return {
         "access_token": token, "token_type": "bearer", "expires_in": SESSION_SECONDS,

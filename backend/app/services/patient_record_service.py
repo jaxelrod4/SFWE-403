@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from app.db import models
 from app import schemas
+from app.services.audit_service import identify_resource
 
 
 def create_patient_record(
@@ -38,6 +39,8 @@ def create_patient_record(
     db.add(record)
 
     try:
+        db.flush()
+        identify_resource(db, record.id)
         db.commit()
     except IntegrityError:
         db.rollback()

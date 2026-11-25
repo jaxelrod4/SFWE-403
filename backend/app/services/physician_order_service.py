@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.exc import IntegrityError
 from app.db import models
 from app import schemas
+from app.services.audit_service import identify_resource
 
 def create_order(
     db: Session,
@@ -66,6 +67,7 @@ def create_order(
             )
 
         order_id = order.id
+        identify_resource(db, order_id)
 
         # Save the order, its items, and all pending runs together.
         db.commit()
