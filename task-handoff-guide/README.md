@@ -165,3 +165,14 @@ The report covers ConOps §6.5.4 for technicians and managers. Run the standard 
 | `GET /api/operations/report?start=YYYY-MM-DD&end=YYYY-MM-DD` | Return aggregate turnaround and machine metrics plus maintenance history for inclusive UTC dates. |
 
 The report uses the existing specimen-to-run link for collection time and the run's recorded start time for machine duration. Enter machine activity in the live frontend or Swagger. Write timestamps with a UTC offset. Section [Operational Reports](../frontend/docs/frontend-guide.md#operational-reports) walks through the demo. The code is in `backend/app/routers/operations.py`, `backend/app/services/operations_service.py`, and `backend/app/db/models.py`. Tests cover permissions, repeated receipts, a run without a linked specimen, date boundaries, and empty results.
+
+## Sprint 5 reporting and audit handoff
+
+| Story | Role and API | Data source |
+| --- | --- | --- |
+| SXFT2-39 Audit Log | Manager · `GET /api/reports/audit` | Committed write requests and rejected logins in `audit_events` |
+| SXFT2-24 Financial Reports | Manager · `GET /api/reports/financial` | USD payments recorded by managers or cashiers through `PUT /api/reports/payments/{run_id}` |
+| SXFT2-26 Inventory Reports | Manager · `GET /api/reports/inventory` | Receipts, manual removals, and test consumption |
+| SXFT2-37 All Test Activity Logged | Laboratory staff · `GET /api/reports/test-activity` | Orders, runs, specimens, result receipts, and manual record audit events |
+
+Supply all report requests with start and end dates in YYYY-MM-DD format. Dates are inclusive UTC dates. The standard migration creates the payment and audit tables. The [Sprint 5 report](../SPRINT-5-REPORT.md) explains the code, historical data limits, and demo sequence.
