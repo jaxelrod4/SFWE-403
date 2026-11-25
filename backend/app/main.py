@@ -5,6 +5,7 @@ from app.db import models
 from app.routers import patients, accounts, staff, auth, inventory, patient_records, lab_tests, physician, physician_orders, samples, laboratory
 from contextlib import asynccontextmanager
 from apscheduler.schedulers.background import BackgroundScheduler
+from app.routers import operations
 from app.services import inventory_service
 import logging
 
@@ -41,6 +42,7 @@ app.include_router(physician.router)
 app.include_router(physician_orders.router)
 app.include_router(samples.router)
 app.include_router(laboratory.router)
+app.include_router(operations.router)
 
 @app.get("/")
 def hello():
