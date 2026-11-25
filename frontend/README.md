@@ -204,3 +204,7 @@ these resources. Keep returned IDs to reopen records and runs after reloading.
 ## Operational Reports
 
 In the live workspace, sign in as a technician or manager and open **Operational Reports**. Start with a run ID supplied by a manager through **Test runs**, then record its result receipt. Log a maintenance event using the same machine ID and generate a report that covers both events. Date filters use UTC. A linked specimen provides the collection timestamp for turnaround. See the [frontend guide](docs/frontend-guide.md#operational-reports) for a complete walkthrough.
+
+## Reports and audit
+
+In the live workspace, open **Reports & audit**. For managers it offers financial reports, inventory movement, and the transaction audit log. All laboratory roles can review test activity. Cashiers and managers can record a completed payment against a test run. Select inclusive UTC report dates. See the [frontend guide](docs/frontend-guide.md#reports-and-audit) for steps and the [Sprint 5 report](../SPRINT-5-REPORT.md) for code locations.
