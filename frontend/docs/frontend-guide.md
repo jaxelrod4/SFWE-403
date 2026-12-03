@@ -2,50 +2,13 @@
 
 Prepared for Brandon Sisco and the SFWE 403 project team.
 
-This is the current GitHub guide for the implemented frontend. It explains setup,
-the six screens, the code behind each feature, and what to show in the recording.
-The older `CLMS-Frontend-Guide.docx` is an earlier export and does not include all
-of these features. Use this Markdown guide for the current implementation.
-
-The frontend uses plain HTML, CSS, and JavaScript. Its forms send requests to
-FastAPI, which checks inputs and permissions and saves changes in PostgreSQL.
+Use this guide to run the ten-screen workspace and follow a browser action into the API and database. The [Word edition](CLMS-Frontend-Guide.docx) covers the same workflows.
 
 ## Start the workspace
 
-Start Docker Desktop and wait for its engine. From the repository root, run:
+Follow the [build and first-login instructions](../../README.md#build-and-run) on the final project branch. They cover Docker Compose, the schema migration, and the first manager account. Open [the workspace](http://localhost:3000), change the temporary password, and sign in again. Create role-specific staff accounts under **Team & access** and complete their first-login password changes before a multi-role demo. For a local rehearsal without Docker, use the [SQLite setup](../../README.md#run-a-local-demo-without-docker).
 
-```powershell
-docker compose up -d db
-docker compose run --build --rm backend python -m app.migrate
-docker compose up -d --build backend frontend
-docker compose ps
-```
-
-Open [the frontend](http://localhost:3000). Swagger remains available at
-[the API documentation](http://localhost:8000/docs). Do not double-click
-`frontend/public/index.html`: a `file://` page cannot serve the scripts or forward
-API requests correctly.
-
-The migration preserves existing data. It adds missing inventory capacity/expiry
-and patient account-link/phone/address fields, plus test-record deletion fields.
-Older materials receive capacity 100 if that field was absent. Review that value
-before relying on their low-stock thresholds.
-
-If no manager exists, create the first one interactively:
-
-```powershell
-docker compose run --rm backend python -m app.bootstrap_manager
-```
-
-Choose an email and temporary password when prompted. The command refuses to
-create a second initial manager. Sign in, replace the temporary password when
-prompted, and sign in again. The new password must differ from the current one,
-contain non-whitespace text, have at least eight characters, and use at most
-72 UTF-8 bytes. Changing it revokes every session for that account.
-
-Demo accounts created on one computer are database records, not default accounts
-seeded from GitHub. Pulling this repository does not recreate those accounts.
-Use Team & access to create additional logins. Keep actual passwords out of Git.
+Open [the database check](http://localhost:3000/db-check) to verify that the frontend can reach the API and its database. Swagger is at [API documentation](http://localhost:8000/docs).
 
 ## Live login, sample mode, and roles
 
@@ -54,15 +17,15 @@ only for rehearsal: it simulates requests in browser memory, never writes to the
 real database, and resets when you leave or reload it. It does not reproduce every
 validation/authentication rule or run the backend expiry scheduler.
 
-| Role | Frontend access after the first password change |
+| Live account | Screens and actions |
 | --- | --- |
-| Manager | All six screens, notifications, account controls, and test-record deletion |
-| Collector, technician, cashier | Overview, Patients, Patient records, and personal password/session controls |
-| Patient, provider | Limited Overview and personal password/session controls; no dedicated patient/provider portal |
+| Manager | All ten screens. Manages inventory, test definitions and run starts, accounts, laboratory profile and physicians. Can enter orders, run all reports, record an external payment, and use checkout. |
+| Collector | Patients, Patient records, physician directory and orders, patient history, test activity, and checkout. Only collectors can register a specimen and issue its barcode. |
+| Technician | Patients, Patient records, physician directory and orders, patient history, test activity, checkout, and Operational Reports for result receipts and maintenance. |
+| Cashier | Patients, Patient records, patient history, test activity, external payment entry, and checkout. |
+| Patient or provider | Overview, password change, and sign-out. |
 
-The frontend disables restricted navigation. The backend independently enforces
-permissions. A short technician login can show role differences; sample mode
-cannot prove these restrictions.
+All roles have Overview and personal session controls. The live clinical, operational reporting, reporting and audit, and point-of-sale screens are unavailable in the sample workspace.
 
 ## Overview
 
@@ -157,9 +120,7 @@ the reference for the 20% low-stock threshold, not an enforced capacity limit.
 Create/receive support an optional expiry date. Each item has one date, rather
 than separate dates for delivery lots.
 
-**History currently records manual removals only.** Receiving updates stock but
-does not add a history entry. Test consumption has a separate View usage dialog.
-The backend saves a removal and its history entry together.
+**History** shows manual removals and their reasons. Receiving stock writes a receipt transaction, which appears in **Reports & audit → Inventory report**. Starting a run writes consumption rows shown in **View usage** and counted in that report.
 
 Availability labels come from the backend. A material needs positive stock and
 an expiry date that is not earlier than today to be available. No expiry date is
@@ -292,7 +253,7 @@ Request activity displays up to 40 recent methods, endpoints, statuses, request
 bodies, and responses. Expand an entry to show its details. Passwords/tokens are
 redacted; sample entries say SIMULATED. A 201 means creation, 200 means success
 with returned data, and 204 means success without a body. Failed requests show
-their error. Opening this panel does not send another request.
+their status. For purchases, specimens, physician orders, patient lab history and test activity, the inspector omits request bodies and substitutes a restricted-response label. Opening this panel does not send another request.
 
 After a live login, find the token in Developer Tools under Application
 (Chrome/Edge) or Storage (Firefox), then Session Storage for
@@ -316,77 +277,32 @@ may not create a request entry.
 
 | Current limit | What the demo can show today |
 | --- | --- |
-| No combined inventory activity history | Manual-removal History and separate run View usage; receipt changes the quantity without a history entry |
+| Item History filters by movement type | Item History shows manual removals. Inventory report aggregates receipts, removals and test consumption. |
 | No material archive/delete control | Remove expired quantities with a reason; the item stays in the directory |
 | Basic order creation only | Internal ordered requests; no supplier integration, payment, cancellation, or complete delivery tracking |
 | Session-scoped display lists | Create/open known records and runs, retaining their IDs for later lookup |
 | Basic notifications | Saved low-stock/expiry messages without dismissal/read controls; expiry checks at scheduled times |
 | One expiry per material | Item-level date; no delivery-lot tracking |
-| Separate clinical and inventory workflows | Patient results and material-consuming test runs work independently |
+| Manual patient test records | Ordered runs link patients, specimens and inventory usage. Staff enter manual result records separately. |
 | Limited patient/provider interface | Login and personal session/password controls, without dedicated portals |
 
 These describe the current code, not confirmed future assignments or live Jira
 statuses. A manager demonstration covers the main workflows. A brief technician
 login shows the access difference without requiring all six roles in one video.
 
-## Recording plan: 4-5 minutes total
+## Final demonstration
 
-Keep at least one narrator visible on camera while presenting. The introduction
-counts toward the full recording length. Prepare the expired-material run and
-expiry notification before recording, keep their IDs ready, and complete the
-manager's and technician's first password changes in advance.
+Prepare staff accounts and save the patient, run, specimen, and receipt IDs as each is created. Reuse the same run to show how one order appears across the application.
 
-Suggested opening:
+1. As **manager**, create a fictional patient and physician. Receive 20 mL of a reagent and define a test that uses 2 mL. Under **Clinical workflow → New physician order**, select the patient, physician and test by ID. Save the returned run ID.
+2. As **collector**, use **Clinical workflow → Collect specimen** with the patient and run IDs. Use the returned specimen ID in **Issue barcode** and save the PNG before closing. The server issues it once.
+3. As **manager**, open the existing run under **Test runs**, start it and inspect **View usage**. The run consumes 2 mL once, leaving 18 mL. In **Inventory report**, select the UTC dates of receipt and run start to see the two movements.
+4. As **technician** or **manager**, open **Operational Reports**. Record the result receipt for the started run, log maintenance for the same machine, then generate the report. Show collection-to-receipt turnaround and start-to-receipt machine time.
+5. As **cashier**, look up that run in **Point of sale**, enter a price, select a method, type a fictional signature and confirm. Reopen the receipt by number. As **manager**, find the purchase ID in **Audit log** and the specimen and machine in **Test activity**. **Financial report** totals payments entered separately via **Record test payment**.
 
-> Hi, I'm Brandon Sisco from Team 2, with Julia Axelrod, Jeriah Garcia, Griffith
-> Wiele, and Gavin Hernandez. Our Clinical Laboratory Management System helps
-> staff manage access, patient information, supplies, and test workflows. We use
-> a browser frontend, a FastAPI backend, and a PostgreSQL database, with separate
-> account, patient, inventory, and test modules. The frontend uses HTML, CSS, and
-> JavaScript. The backend uses Python and SQLAlchemy. We develop on Windows and
-> run the services in Linux-based Docker containers. I'll now demonstrate our MVP.
+## Restart the demo while keeping records
 
-| Target time | Clicks | Suggested narration |
-| --- | --- | --- |
-| 0:00-0:45 | Introduce the team, architecture, and technology on camera | Use the opening above. |
-| 0:45-1:05 | Sign in as manager; pause on Overview | "This is the live application. Our frontend sends requests to the backend and database." |
-| 1:05-1:50 | Patients: create a profile. Patient records: create Demo CBC, then edit its result/status | "The patient's profile and test information are separate. This record links a result to the patient ID." |
-| 1:50-2:50 | Inventory: create a material with capacity 100 and future expiry; receive 20, remove 2 with reason, show History, order 25 | "Receiving adds stock. Removing records a reason. Ordering records a request but leaves our available quantity at 18." |
-| 2:50-3:25 | Define an assay using 1 mL, create/start its run, show View usage and remaining quantity | "Starting the run consumes its required materials once. Twenty received, minus two removed, minus one used, leaves seventeen." |
-| 3:25-3:50 | Open the prepared expired-material run; attempt to start it | "The material has stock, but its expiry date has passed. The backend blocks it without consuming supplies." |
-| 3:50-4:20 | Notifications; soft-delete the disposable test record; expand its DELETE request | "Managers receive stock and expiry messages. Deleting this test record hides it from normal access while the patient remains. The API confirms success with 204." |
-| 4:20-4:40 | Sign out; sign in as technician; show disabled manager-only navigation | "Different roles have different access. This technician can work with patient information but cannot manage inventory or accounts." |
-| 4:40-4:50 | Sign out and close | "That completes our MVP demonstration." |
-
-This is a rehearsal target, not an automatic recording. Use prepared input values
-and keep narration short. If the sequence runs long, omit extra history/details
-or use an existing patient profile; mention any implemented features not recorded.
-Do not shorten the opening so much that it omits team names, architecture, or
-technology. Keep passwords/tokens off camera.
-
-## Restart the demo while keeping login accounts
-
-This optional procedure permanently clears demo patients, test records, inventory,
-orders, notifications, assay definitions, runs, consumption, and removal history.
-It also clears active sessions and restarts IDs for those cleared tables.
-
-It preserves login accounts, their current passwords and lock/password-change
-state, plus staff and provider profiles. Patient login accounts remain, but their
-linked patient profiles are removed. A locked account remains locked after this
-reset. This is for the local disposable demo database, not a retained-data system.
-
-Sign out first. From the repository root, run:
-
-```powershell
-docker compose stop frontend backend
-docker compose exec -T db psql -U clms -d clms -v ON_ERROR_STOP=1 -c "TRUNCATE TABLE patient_records, patients, lab_test_consumption, lab_test_runs, lab_test_materials, lab_test_definitions, inventory_transactions, supply_orders, inventory_items, notifications, login_sessions RESTART IDENTITY;"
-docker compose up -d backend frontend
-```
-
-Refresh the browser and sign in with your existing manager password. Browser
-session lists may show stale rows until you sign out/reload. Recreate your prepared
-expiry example before the next recording. Do not run `docker compose down --volumes`
-if you intend to preserve accounts; that deletes the database volume too.
+Run `docker compose down` and later `docker compose up -d` from the repository root. The named database volume retains accounts and records. Sign in again and use the saved IDs to reopen a run or receipt. For a new demonstration, create a fresh fictional order and run. Each run can be started and checked out only once.
 
 ## Understand the file structure
 
@@ -399,7 +315,10 @@ Read public/app.js first. It connects the user interface to named functions. The
 | public/js/state.js | Holds the current account, page, record lists, and role helper functions. |
 | public/js/api.js | Sends requests, adds authentication headers, handles errors, and refreshes data. |
 | public/js/pages.js | Builds the login layout and HTML for Overview, Patients, Inventory, Test runs, and Team, and selects the Patient records screen. |
-| public/js/release-features.js | Builds patient test-record forms, soft deletion, supply orders, availability labels, and manager notifications. |
+| `public/js/release-features.js` | Handles patient test records, supply orders, availability indicators, notifications and operational reporting. |
+| `public/js/clinical.js` | Handles laboratory profile, physicians, orders, specimen collection, barcode downloads and patient lab history. |
+| `public/js/reporting.js` | Handles report dates, external payments, financial and inventory summaries, audit pagination and test activity. |
+| `public/js/purchases.js` | Handles the cart, run lookup, signature confirmation, receipt retrieval and browser printing. |
 | public/js/forms.js | Opens forms and contains named saving functions for each feature. |
 | public/js/helpers.js | Shares inputs, dialog layout, tables, text formatting, safe HTML escaping, and messages. |
 | public/js/sample-data.js | Supplies browser-only practice records and simulated API responses. |
@@ -503,7 +422,7 @@ async marks a function that can wait for asynchronous work. await waits for a re
 | HTTP 401 or 403 | Sign in again for an expired token; check the account role and required initial password change. |
 | HTTP 409 or 422 | Read the form error: duplicate login or invalid input needs correction. |
 | HTTP 404 when opening a test record | Check its record ID, not the patient ID; deleted records are hidden from normal access. |
-| Receive changes stock but not History | Expected: History records manual removals only. |
+| Receive changes stock but not History | Open Inventory report for receipts. Item History filters for manual removals. |
 | A new expiry message is missing | The expiry job runs at startup and 6 AM Phoenix time; prepare the item and restart backend before recording. |
 | An order or run disappears after reload | The display list is session-scoped. The database row persists; use a known run/record ID where lookup is supported. |
 | Docker still shows older code | Rebuild with docker compose up -d --build --no-deps frontend, then refresh the browser. |
@@ -528,7 +447,7 @@ Presenter summary: Our frontend draws screens from loaded records, reads form in
 ## Operational Reports
 
 1. Run the normal backend migration. Sign in to the live workspace as a technician or manager.
-2. Have a manager create and start a test run in **Test runs**. To demonstrate collection-to-result turnaround, first have a collector create a specimen through `POST /api/samples/` in Swagger with the run ID in `test_run_id`.
+2. Have a manager create and start a test run in **Test runs**. To demonstrate collection-to-result turnaround, have a collector use **Clinical workflow → Collect specimen** with the same patient and run IDs before the run starts.
 3. Open **Operational Reports → Record result receipt**. Enter the started run ID, machine ID, and receipt time at or after the run start. Enter the time in your browser's local time zone.
 4. Open **Log maintenance**. Use the same machine ID, choose calibration, preventive maintenance, or repair, and enter the performed time and actual downtime in minutes.
 5. Open **Generate report**. Pick inclusive UTC dates that cover both events. Check the completed-run count, measured specimen turnaround count and average, per-machine run counts and durations, and maintenance history and downtime.
