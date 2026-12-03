@@ -50,6 +50,27 @@ async function handleAction(action, button) {
     case "password":
       openPasswordForm();
       break;
+    case "pos-new":
+      openPurchaseForm();
+      break;
+    case "pos-open":
+      openPurchaseReceiptForm();
+      break;
+    case "pos-add":
+      addPurchaseLine();
+      break;
+    case "pos-remove":
+      if (document.getElementById("purchase-lines").children.length > 1) {
+        button.closest(".pos-line").remove();
+        resetPurchaseSignature();
+      }
+      break;
+    case "pos-check":
+      await checkPurchaseLine(button);
+      break;
+    case "pos-print":
+      window.print();
+      break;
     case "report-financial":
     case "report-inventory":
     case "report-audit":
@@ -287,6 +308,9 @@ app.addEventListener("input", handleSearch);
 overlay.addEventListener("click", handleButtonClick);
 overlay.addEventListener("submit", handleDialogForm);
 overlay.addEventListener("change", togglePatientLoginFields);
+overlay.addEventListener("input", (event) => {
+  if (event.target.closest("#purchase-lines") || event.target.id === "pos-method") resetPurchaseSignature();
+});
 overlay.addEventListener("click", function (event) {
   if (event.target.matches("[data-dismiss]")) closeDialog();
 });

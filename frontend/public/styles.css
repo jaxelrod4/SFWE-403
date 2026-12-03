@@ -1506,3 +1506,46 @@ tbody tr:hover {
 }
 .inline-form .field { margin: 0; }
 .row-actions { flex-wrap: wrap; }
+
+.pos-line {
+  border: 1px solid var(--line, #d5ded9);
+  border-radius: 10px;
+  margin: 0 0 12px;
+  padding: 12px;
+  min-width: 0;
+}
+
+@media print {
+  body:has(.pos-receipt) {
+    background: white;
+    color: black;
+  }
+
+  body:has(.pos-receipt) #app,
+  body:has(.pos-receipt) #toasts,
+  #overlay:has(.pos-receipt) .modal-head,
+  #overlay:has(.pos-receipt) .form-footer {
+    display: none;
+  }
+
+  #overlay:has(.pos-receipt) .overlay,
+  #overlay:has(.pos-receipt) .modal,
+  #overlay:has(.pos-receipt) .modal-body {
+    display: block;
+    position: static;
+    overflow: visible;
+    max-height: none;
+    width: auto;
+    background: white;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .pos-receipt table {
+    min-width: 0;
+  }
+
+  .pos-receipt tr {
+    break-inside: avoid;
+  }
+}
