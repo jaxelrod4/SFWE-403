@@ -50,6 +50,30 @@ async function handleAction(action, button) {
     case "password":
       openPasswordForm();
       break;
+    case "clinical-physicians":
+      await openPhysicianDirectory();
+      break;
+    case "clinical-add-physician":
+      openPhysicianForm();
+      break;
+    case "clinical-order":
+      openPhysicianOrderForm();
+      break;
+    case "clinical-orders":
+      openFindOrders();
+      break;
+    case "clinical-sample":
+      openSampleCollection();
+      break;
+    case "clinical-barcode":
+      openBarcodeIssuance();
+      break;
+    case "clinical-history":
+      openPatientLabHistory();
+      break;
+    case "clinical-lab":
+      await openLaboratoryProfile();
+      break;
     case "pos-new":
       openPurchaseForm();
       break;
