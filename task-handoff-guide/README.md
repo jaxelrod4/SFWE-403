@@ -176,3 +176,9 @@ The report uses the existing specimen-to-run link for collection time and the ru
 | SXFT2-37 All Test Activity Logged | Laboratory staff · `GET /api/reports/test-activity` | Orders, runs, specimens, result receipts, and manual record audit events |
 
 Supply all report requests with start and end dates in YYYY-MM-DD format. Dates are inclusive UTC dates. The standard migration creates the payment and audit tables. The [Sprint 5 report](../SPRINT-5-REPORT.md) explains the code, historical data limits, and demo sequence.
+
+## Sprint 6 purchasing and point of sale
+
+The checkout stories are SXFT2-13, SXFT2-15, SXFT2-18, and SXFT2-21. The standard migration creates `test_purchases` and `test_purchase_items`. The router provides `GET /api/purchases/runs/{run_id}` for lookup, `POST /api/purchases/` for signed simulated checkout, and `GET /api/purchases/{purchase_id}` for receipts. The checkout service saves every item and its parent purchase in one commit and associates the audit event with the purchase ID. The receipt ID can be used to reprint the same purchase.
+
+Cash, debit, and credit are method labels. The existing financial reports keep using the external-payment ledger. See the [Sprint 6 POS code guide](../SPRINT-6-POS.md) for the story mapping, code walkthrough, and test scenarios.
