@@ -37,6 +37,7 @@ function isLabStaff() {
 function canAccess(page) {
   if (page === "overview") return true;
   if (page === "purchases") return !appState.sampleMode && isLabStaff();
+  if (page === "clinical") return !appState.sampleMode && isLabStaff();
   if (page === "reporting") return !appState.sampleMode && isLabStaff();
   if (page === "operations") {
     return !appState.sampleMode && (isManager() || appState.currentUser?.role === "technician");

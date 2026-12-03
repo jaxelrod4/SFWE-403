@@ -80,6 +80,7 @@ const pages = {
   inventory: ["box", "Inventory"],
   tests: ["flask", "Test runs"],
   operations: ["flask", "Operational Reports"],
+  clinical: ["flask", "Clinical workflow"],
   reporting: ["grid", "Reports & audit"],
   purchases: ["grid", "Point of sale"],
   access: ["shield", "Team & access"],
@@ -576,6 +577,9 @@ function renderPage() {
       break;
     case "purchases":
       pageHtml = getPurchasesHtml();
+      break;
+    case "clinical":
+      pageHtml = getClinicalHtml();
       break;
     case "reporting":
       pageHtml = getReportingHtml();
