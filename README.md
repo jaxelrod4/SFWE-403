@@ -1,5 +1,7 @@
 # SFWE-403
 
+**For grading, open the [final project branch and build instructions](https://github.com/jaxelrod4/SFWE-403/tree/final-demo-clinical-workflows).** It contains both releases and a guide to every tracked file.
+
 Clinical Laboratory Management System with a browser demo frontend and a FastAPI
 backend. The frontend uses plain HTML, CSS, and JavaScript. The backend uses
 SQLAlchemy, PostgreSQL, and bcrypt. Routers handle HTTP requests; services contain
