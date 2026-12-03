@@ -132,8 +132,9 @@ async function sendRequest(method, path, requestData) {
       method: method,
       path: path,
       status: status,
-      body: hideSecrets(requestData),
-      data: status === 200 && path.startsWith("/api/reports/test-activity?")
+      body: path.startsWith("/api/purchases/") ? undefined : hideSecrets(requestData),
+      data: path.startsWith("/api/purchases/") ? "[Restricted purchase response]"
+        : status === 200 && path.startsWith("/api/reports/test-activity?")
         ? "[Restricted test activity report]" : hideSecrets(responseData),
       ms: Math.round(performance.now() - startTime),
       sample: wasSampleRequest,

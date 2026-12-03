@@ -81,6 +81,7 @@ const pages = {
   tests: ["flask", "Test runs"],
   operations: ["flask", "Operational Reports"],
   reporting: ["grid", "Reports & audit"],
+  purchases: ["grid", "Point of sale"],
   access: ["shield", "Team & access"],
 };
 function renderWorkspace() {
@@ -572,6 +573,9 @@ function renderPage() {
       break;
     case "tests":
       pageHtml = getTestsHtml();
+      break;
+    case "purchases":
+      pageHtml = getPurchasesHtml();
       break;
     case "reporting":
       pageHtml = getReportingHtml();
