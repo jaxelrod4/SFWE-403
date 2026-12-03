@@ -553,3 +553,12 @@ Report dates are inclusive UTC dates. The **Request activity** drawer is a brows
 3. Choose cash, debit, or credit. Select **Record simulated purchase**, then select **Print receipt** to print or save as PDF. **Open receipt** retrieves a saved receipt by its number for the employee who recorded it or a manager.
 
 `public/js/purchases.js` builds the cart and receipt. `public/app.js` dispatches its actions, `public/js/api.js` sends the protected requests, and `public/styles.css` formats the print view. The request inspector hides POS inputs and responses. The signed checkout uses example prices and payment method labels. See the [Sprint 6 guide](../../SPRINT-6-POS.md) for the backend flow.
+
+## Clinical workflow demo
+
+- Managers can edit the laboratory profile and add physicians. Managers, collectors, and technicians can find physicians and enter or find telephone orders. Each order displays its generated run IDs.
+- Collectors can register a specimen against a patient and run, then issue and download its barcode PNG. The backend permits one issuance for each specimen.
+- Laboratory staff can open patient lab history with a patient ID. The screen shows linked specimens and visible manual test records.
+- Use the same run ID in **Test runs**, **Operational Reports**, and **Point of sale**. Use **Reports & audit → Test activity** to trace it.
+
+`public/js/clinical.js` renders these forms and tables. `handleAction()` in `public/app.js` routes clicks. `sendRequest()` in `public/js/api.js` handles normal JSON responses and accepts a PNG for barcode issuance. The browser request inspector omits clinical order bodies, specimen payloads, and patient lab history responses.
