@@ -142,7 +142,7 @@ Leave the API running. In a second terminal at the repository root, run `npm --p
 
 ## Repository file guide
 
-Each path opens the file on this branch. For a full screen-by-screen walkthrough, use the frontend user and code guide listed below.
+For click-by-click instructions and role permissions, use the [frontend user and code guide](frontend/docs/frontend-guide.md). For story coverage and implementation details, use the [team handoff](task-handoff-guide/README.md), [reporting and audit guide](SPRINT-5-REPORT.md), and [checkout guide](SPRINT-6-POS.md). Each path in the inventory below opens the file on this branch.
 
 ### Build, configuration, and project documents
 
@@ -164,7 +164,7 @@ Each path opens the file on this branch. For a full screen-by-screen walkthrough
 | [frontend/check.mjs](frontend/check.mjs) | Parses each browser script and their combined scope, then checks the Node server syntax. |
 | [frontend/README.md](frontend/README.md) | Frontend startup, demo sequence, and an introduction to the browser code. |
 | [frontend/docs/frontend-guide.md](frontend/docs/frontend-guide.md) | Detailed user and code guide for the screens, buttons, request flow, reporting, checkout, and clinical workflow. |
-| [frontend/docs/CLMS-Frontend-Guide.docx](frontend/docs/CLMS-Frontend-Guide.docx) | Word edition of the frontend walkthrough covering core screens, reporting, and point of sale. |
+| [frontend/docs/CLMS-Frontend-Guide.docx](frontend/docs/CLMS-Frontend-Guide.docx) | Word edition of the ten-screen frontend guide, including the order-to-checkout demonstration and code walkthrough. |
 | [task-handoff-guide/README.md](task-handoff-guide/README.md) | Maps overlapping Jira stories to code, checks, and handoff notes, including reporting and checkout. |
 | [task-handoff-guide/CLMS-Team-Task-Handoff.docx](task-handoff-guide/CLMS-Team-Task-Handoff.docx) | Word edition of the team’s story and implementation handoff guide. |
 | [SPRINT-5-REPORT.md](SPRINT-5-REPORT.md) | Connects the five reporting and audit stories to endpoints, browser controls, services, and tests. |

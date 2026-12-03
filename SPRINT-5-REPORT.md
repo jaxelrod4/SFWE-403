@@ -28,8 +28,8 @@ All report periods use inclusive UTC dates. Test activity includes a run if its 
 
 ## Demo sequence
 
-1. As a manager, create a test definition and test run and note the run ID. For a complete trace, use a collector account in Swagger to create a specimen linked to that run.
-2. Receive supplies, remove a quantity with a reason, then start the run to deduct its materials. Open **Inventory report** and check the three movement columns.
+1. As manager, create a patient, physician and test definition. Submit a **New physician order** under **Clinical workflow** and note the generated run ID. As collector, use **Collect specimen** with that patient and run, then **Issue barcode** with the specimen ID.
+2. Receive supplies, remove a quantity with a reason, then open and start the existing run as manager to deduct its materials. Open **Inventory report** and check the three movement columns.
 3. In **Operational Reports**, record the run's result receipt and log a maintenance event using the same machine ID. Generate the report for both events.
 4. As a cashier or manager, record a test payment against the run. As a manager, confirm its amount and payment method in **Financial report**.
 5. Open **Audit log** for the recorded actions. From **Test activity**, check the linked specimen, patient, machine, and timestamps. Use fictional records for the demo.
