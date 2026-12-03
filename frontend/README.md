@@ -212,3 +212,7 @@ In the live workspace, open **Reports & audit**. For managers it offers financia
 ## Point of sale
 
 In the live workspace, laboratory staff can open **Point of sale** to look up test runs, set prices, record the customer's typed signature, and select cash, debit, or credit for a simulated purchase. The screen shows the itemized receipt after saving and can reopen receipts by number. See the [Sprint 6 POS code guide](../SPRINT-6-POS.md) for the code flow.
+
+## Clinical workflow
+
+Open **Clinical workflow** in the live workspace for physician orders, specimen collection and barcodes, patient history, and the laboratory profile. Available actions depend on the signed-in role. See the [frontend guide](docs/frontend-guide.md#clinical-workflow-demo) for the walkthrough.
