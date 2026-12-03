@@ -9,57 +9,19 @@ walkthrough, file map, request flow, JavaScript explanations, and troubleshootin
 
 ## Start and use the demo
 
-1. Start Docker Desktop and wait for its engine to be ready.
-2. For an existing database, run `docker compose up -d db`, then
-   `docker compose run --build --rm backend python -m app.migrate`.
-   Existing materials receive a capacity of 100 for compatibility; review that
-   value before relying on low-stock thresholds for those materials.
-3. Run `docker compose up -d --build backend frontend`.
-4. Open http://localhost:3000.
-5. Choose **Explore sample workspace** to practice with browser-only sample data,
-   or enter your real manager account credentials to use the API.
+Use the [repository build instructions](../README.md#build-and-run) for the final branch, migration, first manager account, and password change. Open [the workspace](http://localhost:3000) and sign in again after changing the temporary password. The README also includes a [local SQLite setup](../README.md#run-a-local-demo-without-docker).
 
-Open the localhost URL in a browser. Do not double-click `public/index.html` or
-open its `file://` URL: its script paths and API requests require the web server.
-If you only see a blank page, check the address before changing the code.
-
-Use a manager login to demonstrate all six screens. Other roles see only the
-functions they may use. The backend checks permissions even if someone changes
-the browser code. For a new account, replace its temporary password when prompted,
-then sign in again. Existing setup and manager bootstrap instructions are in the
-repository's main README.
-
-Sample mode shows a banner and uses simulated responses. It never changes the
-database and resets when you leave it or reload. Use a live login when demonstrating
-actual authentication, validation, or permission rules.
+**Explore sample workspace** rehearses core screens with temporary browser data. Use live accounts for the final demonstration. The [role table](docs/frontend-guide.md#live-login-sample-mode-and-roles) lists what each participant can show.
 
 ## A short presentation sequence
 
-1. **Overview**: explain that the cards summarize the records loaded for this
-   account. Test runs shown here are only those opened in this browser session.
-2. **Patients**: click New patient, fill in the required fields, and create a
-   profile. Use View, then Edit to update its phone number. Optional linked login
-   fields create patient credentials in the same request.
-3. **Patient records**: create a test record using a patient ID, update its result,
-   then demonstrate manager soft deletion. The patient profile stays intact.
-4. **Inventory**: create Demo reagent with unit mL, capacity 100, and an expiry
-   date in the future. Receive 20. Order supplies to record a request without
-   changing stock. Removal below 20 generates a low-stock notification.
-   Remove 2 with a reason, then open History. Show the remaining quantity and the
-   recorded removal. Live changes persist, so use demonstration records.
-5. **Test runs**: click Define assay. Give it a name and select the material with a
-   requirement of 1. Create a new run using the returned definition ID. Start the
-   run, then click View usage. Starting consumes its required materials once.
-6. **Team and access**: show staff profiles and login accounts. Managers can add
-   staff, create standalone credentials, and unlock an account. An account ID is
-   different from a staff or patient ID. The API does not expose lock state, so the
-   screen does not claim to show which accounts are locked.
-6. **Request activity**: open this panel to show the method, endpoint, HTTP status,
-   request body, and response. Passwords and tokens are redacted. Sample requests
-   are explicitly labeled simulated.
+1. As **manager**, create a fictional patient and physician. Receive 20 mL of a reagent and define a test that uses 2 mL. Under **Clinical workflow → New physician order**, select the patient, physician and test by ID. Save the returned run ID.
+2. As **collector**, use **Clinical workflow → Collect specimen** with the patient and run IDs. Use the returned specimen ID in **Issue barcode** and save the PNG before closing. The server issues it once.
+3. As **manager**, open the existing run under **Test runs**, start it and inspect **View usage**. The run consumes 2 mL once, leaving 18 mL. In **Inventory report**, select the UTC dates of receipt and run start to see the two movements.
+4. As **technician** or **manager**, open **Operational Reports**. Record the result receipt for the started run, log maintenance for the same machine, then generate the report. Show collection-to-receipt turnaround and start-to-receipt machine time.
+5. As **cashier**, look up that run in **Point of sale**, enter a price, select a method, type a fictional signature and confirm. Reopen the receipt by number. As **manager**, find the purchase ID in **Audit log** and the specimen and machine in **Test activity**. **Financial report** totals payments entered separately via **Record test payment**.
 
-The lock icon opens the password form. The sign-out icon revokes the current live
-session. After a password change, all of that user's sessions end, so sign in again.
+For access-management and patient-record examples, use the [detailed walkthrough](docs/frontend-guide.md). **Request activity** shows the method, endpoint and status. The inspector masks credentials and omits payloads for specimen, physician-order, patient-history, test-activity and purchase requests.
 
 ## Read the code in this order
 
@@ -74,6 +36,10 @@ session. After a password change, all of that user's sessions end, so sign in ag
 | `public/js/helpers.js` | Contains small shared helpers for tables, inputs, dialogs, formatting, and messages. |
 | `public/styles.css` | Controls colors, spacing, cards, tables, dialogs, and responsive layouts. |
 | `public/js/sample-data.js` | Contains the optional sample records and simulated responses. It is separate from live HTTP requests. |
+| `public/js/release-features.js` | Handles patient test records, supply orders, availability indicators, notifications and operational reporting. |
+| `public/js/clinical.js` | Handles laboratory profile, physicians, orders, specimen collection, barcode downloads and patient lab history. |
+| `public/js/reporting.js` | Handles report dates, external payments, financial and inventory summaries, audit pagination and test activity. |
+| `public/js/purchases.js` | Handles the cart, run lookup, signature confirmation, receipt retrieval and browser printing. |
 | `public/js/icons.js` | Contains SVG icon shapes; no business logic. |
 
 The JavaScript files share a browser scope. `index.html` uses `defer` to load them
@@ -113,11 +79,7 @@ array. These arrays are a temporary browser copy; PostgreSQL remains the source
 of truth for live records. The login token is kept in this tab's session storage
 so a refresh can restore the session. Passwords are not stored there.
 
-`renderPage()` uses a switch to choose `getOverviewHtml()`, `getPatientsHtml()`,
-`getInventoryHtml()`, `getTestsHtml()`, or `getTeamHtml()`. It places that HTML in
-the `main` element. HTML strings use backticks so they can span lines. `${value}`
-inserts a JavaScript value into the string. `escapeHtml()` protects user/API text
-before it is inserted into HTML.
+`renderPage()` selects the renderer for the current page. For example, `getPatientsHtml()` builds the directory and `getClinicalHtml()` builds the role-specific clinical actions. Each returns HTML for the main container. `escapeHtml()` escapes values inserted into that markup.
 
 `showDialog()` puts a form into the overlay container and remembers its submit
 function in `currentFormHandler`. It also keeps keyboard focus inside the dialog.
