@@ -208,3 +208,7 @@ In the live workspace, sign in as a technician or manager and open **Operational
 ## Reports and audit
 
 In the live workspace, open **Reports & audit**. For managers it offers financial reports, inventory movement, and the transaction audit log. All laboratory roles can review test activity. Cashiers and managers can record a completed payment against a test run. Select inclusive UTC report dates. See the [frontend guide](docs/frontend-guide.md#reports-and-audit) for steps and the [Sprint 5 report](../SPRINT-5-REPORT.md) for code locations.
+
+## Point of sale
+
+In the live workspace, laboratory staff can open **Point of sale** to look up test runs, set prices, record the customer's typed signature, and select cash, debit, or credit for a simulated purchase. The screen shows the itemized receipt after saving and can reopen receipts by number. See the [Sprint 6 POS code guide](../SPRINT-6-POS.md) for the code flow.
