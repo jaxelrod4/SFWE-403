@@ -1,333 +1,250 @@
 # SFWE-403
 
+**For grading, open the [final project branch and build instructions](https://github.com/jaxelrod4/SFWE-403/tree/final-demo-clinical-workflows).** It contains both releases and a guide to every tracked file.
+
 Clinical Laboratory Management System with a browser demo frontend and a FastAPI
 backend. The frontend uses plain HTML, CSS, and JavaScript. The backend uses
-SQLAlchemy, PostgreSQL, and bcrypt. Routers handle HTTP requests; services contain
-database logic.
+SQLAlchemy for database access and bcrypt for password hashing.
 
-- [Application frontend](http://localhost:3000)
-- [Swagger API documentation](http://localhost:8000/docs)
+Team 2’s application follows a physician’s order through specimen collection, reagent use, reporting, and signed, simulated checkout. The runnable submission consists of three cooperating services. Nginx serves the browser workspace and forwards `/api/` requests to FastAPI. FastAPI checks the user’s role and reads or writes laboratory records in PostgreSQL.
 
-## Demo frontend
+[Build and run](#build-and-run) · [Verify the installation](#verify-the-installation) · [Run the automated checks](#run-the-automated-checks) · [Semester deliverables](#semester-deliverables-and-planning) · [Repository file guide](#repository-file-guide)
 
-See the [frontend walkthrough](frontend/README.md) for the demo sequence,
-file responsibilities, and a step-by-step explanation of a request.
-The [current user and code guide](frontend/docs/frontend-guide.md) provides
-additional explanations and troubleshooting.
+## Build and run
 
-With Docker Desktop running, start the workspace from the repository root:
+Use Git and Docker Desktop, or Docker Engine with the Compose v2 plugin. Start Docker and make sure host ports `3000`, `8000`, and `5432` are available. The first build downloads the base images and Python packages. Docker supplies Python, PostgreSQL, and Nginx.
 
-```powershell
+**1. Get the submission branch.** Use a GitHub account with read access to this private repository. From a terminal, clone the branch that contains both releases, then enter the directory containing `docker-compose.yml`.
+
+~~~sh
+git clone --branch final-demo-clinical-workflows --single-branch https://github.com/jaxelrod4/SFWE-403.git
+cd SFWE-403
+~~~
+
+**2. Build the application and prepare the database.** Run these commands at the repository root. The first command builds the backend and frontend images from their Dockerfiles. The database uses the PostgreSQL 16 Alpine image. Wait for `docker compose ps db` to show `healthy` before the migration.
+
+~~~sh
+docker compose build backend frontend
 docker compose up -d db
-docker compose run --build --rm backend python -m app.migrate
-docker compose up -d --build backend frontend
-```
+docker compose ps db
+docker compose run --rm backend python -m app.migrate
+~~~
 
-The migration updates an existing database without clearing its records. Existing
-materials receive a capacity of 100 if the old database did not have that field;
-review that value before relying on their low-stock thresholds.
+**3. Create the first manager on a fresh database.** The interactive prompt asks for an email and a temporary password, then asks you to confirm the password. Use at least eight characters and at most 72 UTF-8 bytes. On an existing database, use the existing manager account and skip this step.
 
-Open [the demo workspace](http://localhost:3000) and
-sign in with an existing manager-created account. A first login opens the required
-password-change form; sign in again afterward. Tokens are stored in this tab's
-session storage and removed on logout. Server permissions remain authoritative.
-
-**Open the localhost URL, not `frontend/public/index.html` directly.** A `file://`
-page does not serve the scripts at their root paths or forward requests to FastAPI.
-If no manager exists yet, run the bootstrap command in the backend setup below.
-
-### Screens and features
-
-| Screen or control | What it demonstrates |
-| --- | --- |
-| Overview | Loaded patient, inventory, staff, and session run counts |
-| Patients | Create, view, and update profiles, with optional patient login creation |
-| Patient records | Create and edit test results; managers can soft-delete a test record while keeping its patient profile |
-| Inventory | Create materials with capacity and expiry, receive supplies, remove quantities with reasons, view removal history, check availability, and place supply orders |
-| Test runs | Define material requirements, create/open a run, start it once, and inspect consumption; the backend rejects expired materials and insufficient stock |
-| Operational Reports | Technicians and managers can record result receipts, log maintenance, and report turnaround, per-machine performance, and downtime |
-| Reports & audit | Financial and inventory summaries, persistent audit events, test activity, and recording completed test payments |
-| Point of sale | Record signed simulated test purchases with cash, debit, or credit labels and print or reopen itemized receipts |
-| Team & access | Create staff profiles and standalone logins, and unlock accounts |
-| Notifications | Managers can view saved low-stock and expiry messages from their own account |
-| Request activity | Inspect the last 40 requests and responses, with passwords and tokens redacted |
-
-Use a manager account for the complete demo. Collectors, technicians, and cashiers
-can use patient profiles and patient test records. Patient and provider accounts
-currently have limited Overview and password/session controls, without dedicated
-patient or provider portals. The backend enforces these restrictions independently
-of which navigation buttons the frontend enables.
-
-### Suggested demo sequence
-
-1. Sign in as a manager and show the API connection badge on Overview.
-2. Create a patient, then create and update a test record using that patient's ID.
-3. Create a material with unit mL, capacity 100, and a future expiry. Receive 20,
-   remove 2 with a reason, and inspect its removal history.
-4. Order another 25 and show that placing an order does not change the 18 in stock.
-5. Define an assay requiring 1 mL, create and start its run, and show 17 remaining.
-6. Show a prepared expired-material run being rejected, then open Notifications.
-7. Soft-delete the disposable patient test record, inspect its DELETE request, and
-   sign out. The patient's profile remains.
-
-An optional technician login demonstrates that manager-only screens are disabled.
-Complete required first-login password changes before recording the demo.
-
-### Current scope and limitations
-
-- Inventory History records manual removals. Receipts and test consumption do not
-  appear together in that history; test usage has its own View usage dialog.
-- Remove can dispose of expired quantities with a reason, but there is no control
-  to archive or delete an empty or expired material from the directory.
-- Supply orders are internal requests. They do not contact a supplier, process a
-  payment, or automatically add stock when placed.
-- Availability considers stock and expiry. Each material has one expiry date,
-  rather than separate expiration dates for delivery lots.
-- A manual removal crossing below 20% of capacity creates a low-stock notification.
-  Capacity is a threshold reference, not a hard storage limit. Run consumption does
-  not currently trigger that removal-based notification.
-- Expiry checks run at backend startup and daily at 6 AM Phoenix time for items
-  expiring within 30 days or already expired. A newly dated item may need the next
-  check before a message appears. There is no mark-as-read or dismissal control.
-- Orders, patient test records, runs, and assay definitions displayed are those
-  created or opened in this browser session. Live changes persist in PostgreSQL,
-  but the backend does not expose list-all endpoints for those resources. Keep
-  returned IDs to reopen patient test records and runs after reloading.
-- Patient test records and material-consuming test runs are separate workflows.
-
-### Login token
-
-The frontend stores the current token in Session Storage under `clms.token` for
-`http://localhost:3000`. In browser Developer Tools, use Application/Storage, or run
-`sessionStorage.getItem("clms.token")` in the Console. Paste the token into Swagger's
-Authorize dialog when demonstrating the API. Treat it like a password and keep it
-out of recordings. Sessions expire after 30 minutes; logout, lockout, and password
-changes can revoke them sooner.
-
-### Practice mode and local development
-
-Choose **Explore sample workspace** to rehearse with labeled in-memory sample
-records. Sample requests are simulated and never contact the backend. Changes are
-discarded when you leave or reload sample mode. Sample mode does not validate all
-backend rules; use a live login to demonstrate authentication and permissions.
-
-The frontend is plain HTML, CSS, and JavaScript with no build dependencies. Nginx
-proxies its API requests to the backend, so no CORS change is needed. To develop
-without rebuilding Docker, keep the backend running on port 8000 and run:
-
-```powershell
-cd frontend
-npm start
-```
-
-Stop the Docker frontend first if it already occupies port 3000. The development
-server binds to loopback only. Optional `PORT` and `CLMS_API_URL` environment
-variables change its port and upstream API. Run `npm run check` for syntax checks.
-Rebuild the Docker frontend after changing files in `frontend/public`.
-
-### Frontend code layout
-
-The scripts are loaded in order with `defer` in `frontend/public/index.html`.
-They share a single `appState` object and use named functions with a simple
-button-action switch. No frontend build or package installation is required.
-
-| File under `frontend/` | Purpose |
-| --- | --- |
-| `public/app.js` | Startup, navigation, login/logout, and event handlers |
-| `public/js/state.js` | Current user, selected screen, loaded records, and role helpers |
-| `public/js/api.js` | HTTP requests, token headers, error messages, and data refresh |
-| `public/js/pages.js` | Login layout, navigation, and one HTML function per screen |
-| `public/js/forms.js` | Form display and named save functions such as `savePatient()` |
-| `public/js/release-features.js` | Patient test records, soft deletion, supply orders, availability labels, and notifications |
-| `public/js/helpers.js` | Shared inputs, dialogs, tables, formatting, and messages |
-| `public/js/sample-data.js` | Browser-only sample records and simulated requests |
-| `public/styles.css` | Colors, layout, controls, and responsive styles |
-
-Follow a patient creation request through `handleAction()` → `openPatientForm()` →
-`savePatient()` → `sendRequest()` → FastAPI → `refreshPageData()` → `renderPage()`.
-The backend remains responsible for validation, permissions, and database writes.
-
-## Operational Reports
-
-SXFT2-32 implements ConOps §6.5.4. Run the standard migration to create the reporting tables, then sign in as a technician or manager and open **Operational Reports**. Use **Record result receipt** on a started run and **Log maintenance** for calibration, preventive maintenance, or repair. Use a consistent machine ID and select inclusive UTC dates in **Generate report**.
-
-| Measure | Definition |
-| --- | --- |
-| Specimen turnaround | Collection to result receipt for runs with a linked specimen and timestamps in order |
-| Machine performance | Recorded completions and average run start to result receipt per machine |
-| Machine maintenance | Maintenance events and the sum of logged downtime minutes per machine |
-
-The reporting period uses the result receipt date for runs and the performed date for maintenance. Machine IDs are trimmed and uppercased. Run results and maintenance events are entered by staff. The report presents operational measurements without patient details. See the [frontend guide](frontend/docs/frontend-guide.md#operational-reports) and [handoff guide](task-handoff-guide/README.md#sxft2-32-operational-reports) for the demo and API workflow.
-
-## Sprint 5 reporting and audit
-
-See the [Sprint 5 feature and code report](SPRINT-5-REPORT.md) for the five stories, their API and UI entry points, and a demo sequence. In the live workspace **Reports & audit** gives managers access to financial, inventory, and transaction audit reports, laboratory staff access to test activity, and cashiers and managers access to record completed test payments. Run the standard migration first.
-
-## Sprint 6 point of sale
-
-Run the standard migration, sign in as laboratory staff, and open **Point of sale** in the live workspace. Use **New purchase** to look up one or more test runs by ID, enter USD prices, choose the simulated payment method, and capture the customer’s typed signature for the entire cart. Record the checkout and use **Print receipt** or **Open receipt**. Saved receipts are available to the staff member who recorded the purchase and to managers.
-
-The POS stores simulated purchases separately from the existing external-payment ledger. See the [Sprint 6 POS code guide](SPRINT-6-POS.md) for the story mapping, request flow, and demo.
-
-## Task handoff guide
-
-See the [task handoff guide](task-handoff-guide/README.md) for overlapping Jira tasks,
-completed backend features, code and test locations, and remaining work for each
-owner. A [Word copy](task-handoff-guide/CLMS-Team-Task-Handoff.docx) is also available.
-
-## Start the backend
-
-From the repository root:
-
-```powershell
-docker compose up -d db
-docker compose run --build --rm backend python -m app.migrate
+~~~sh
 docker compose run --rm backend python -m app.bootstrap_manager
-docker compose up -d backend
-```
+~~~
 
-The bootstrap command prompts for the initial manager email and temporary password.
-It refuses to create another manager if one already exists. Existing managers can
-create additional accounts through the protected API.
+**4. Start the web application.** Open the laboratory workspace, sign in with the manager account, change the temporary password when prompted, and sign in again. Managers can provision demo accounts under **Team & access**. [Open the workspace](http://localhost:3000)
 
-The migration can be run repeatedly. It adds patient addresses, first-login password
-state, and session storage without removing existing records. Existing users must
-change their password on their next login. Older patients keep a null address until
-their information is updated; newly created patients require an address.
-Run the migration before starting the updated backend against an existing database.
+~~~sh
+docker compose up -d backend frontend
+docker compose ps
+~~~
 
-Open [Swagger UI](http://localhost:8000/docs). Log in at `POST /api/auth/login`,
-copy `access_token`, then paste it into **Authorize**. Swagger adds the Bearer prefix.
-On the first login, call `POST /api/auth/change-password` before accessing protected
-functions, then log in again and authorize with the new token.
+To stop the stack while keeping records, run `docker compose down`. To reopen it, run `docker compose up -d`. The named `db-data` volume holds the records. After changing the source, rebuild with `docker compose up -d --build`. Run the migration before starting a version with schema changes.
 
-## Story behavior
+### Verify the installation
 
-| Jira story | Implementation | Demonstration |
+| Open | Expected result |
+| --- | --- |
+| [Laboratory workspace](http://localhost:3000) | The CLMS sign-in page opens. After the password change and second login, the manager sees the workspace. |
+| [Database check through the frontend](http://localhost:3000/db-check) | `{"database":"connected"}` confirms a request passed through the web server and the API queried its database. |
+| [FastAPI documentation](http://localhost:8000/docs) | Swagger UI lists the clinical, inventory, reporting, and purchase routes. |
+
+If the page opens but the database check fails, run `docker compose ps` and `docker compose logs db backend frontend` from the repository root. **Explore sample workspace** uses temporary browser data. Use a live login to verify saved records and role permissions.
+
+### A short live walkthrough
+
+1. As **manager**, create a fictional patient, register a physician under **Clinical workflow**, and create an inventory material measured in mL. Receive 20 mL and define a test that uses 2 mL.
+2. Enter a **New physician order** with that patient, physician, and test definition. Copy the resulting **run ID**. As **collector**, attach a specimen to that same patient and run, then issue its barcode PNG once.
+3. As **manager**, open and start the run in **Test runs**. **View usage** shows the 2 mL consumed. As **technician** or **manager**, record the result receipt for the run and log maintenance for the same machine under **Operational Reports**. Generate the report for the inclusive UTC dates containing both events.
+4. As **cashier**, look up the same run in **Point of sale**, enter a price, choose cash, debit, or credit, and confirm a fictional typed signature. Reopen the saved receipt by number. As **manager**, compare the receipt’s specimen and run with **Test activity** and its purchase ID with **Audit log**.
+
+Checkout records a simulated purchase. **Financial report** totals payments entered separately through **Record test payment**. **Operational Reports** measures specimen collection to result receipt, run start to result receipt by machine, and logged maintenance downtime.
+
+### Implementation limits
+
+- Staff enter instrument result receipts manually. The automatic instrument-file reader is unfinished.
+- The laboratory profile stores name, address, phone, and email. Owner, website, and working hours remain open. Patient test records store the result value, with units and reference ranges still open.
+- Managers can soft-delete a patient’s test record. Patient-profile deletion remains open.
+- The current API requires a manager for reagent availability and run start. The project description also assigns those actions to collectors.
+- Checkout simulates tender types. The receipt can be reopened and sent to the browser’s print dialog. Physical printing and end-to-end delivery of lockout email depend on the local printer and SMTP configuration.
+
+### Optional lockout email
+
+To deliver lockout notices, copy `.env.example` to `.env` at the repository root and fill in `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM`. Set `SMTP_USER` and `SMTP_PASSWORD` if the SMTP relay requires them. The relay must support STARTTLS. Run `docker compose up -d --force-recreate backend` to reload the settings. Account lockout itself works with the default empty email configuration.
+
+## Run the automated checks
+
+The backend tests create isolated SQLite databases. Use Python 3.12 for the commands below. Choose the block for your operating system and start at the repository root.
+
+**Windows PowerShell**
+
+~~~powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+**macOS or Linux**
+
+~~~sh
+cd backend
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
+~~~
+
+All 100 backend tests passed on SQLite in the final-branch check. From the repository root, use Node.js with npm to check the browser scripts individually and in their shared scope, plus the Node development server. The expected last line is `All frontend syntax checks passed.`
+
+~~~sh
+npm --prefix frontend run check
+~~~
+
+### Run a local demo without Docker
+
+This path runs the live API and browser interface with a local SQLite file. It is useful for a single-user rehearsal. Use the Compose build above to run the PostgreSQL configuration.
+
+In the `backend` directory, use the virtual environment from the test instructions. Create the `tmp` directory once with `mkdir tmp`. Select the block for your terminal.
+
+**Windows PowerShell**
+
+~~~powershell
+$env:DATABASE_URL = "sqlite:///./tmp/clms-demo.sqlite3"
+.\.venv\Scripts\python.exe -m app.migrate
+.\.venv\Scripts\python.exe -m app.bootstrap_manager
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+~~~
+
+**macOS or Linux**
+
+~~~sh
+export DATABASE_URL=sqlite:///./tmp/clms-demo.sqlite3
+.venv/bin/python -m app.migrate
+.venv/bin/python -m app.bootstrap_manager
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+~~~
+
+Leave the API running. In a second terminal at the repository root, run `npm --prefix frontend start` and open the same workspace and database-check URLs above. The Node server serves the static files and proxies requests to port 8000. Use the existing manager on later starts. Stop each process with Ctrl+C.
+
+## Semester deliverables and planning
+
+| Original team document | What it contributes |
+| --- | --- |
+| [Final MVP 2 presentation](https://docs.google.com/presentation/d/1yG_rf1M-hGlStOncaxvmCUIOX4Gr2YFTFeeuJAEtPso/edit) | Final status review, requirement coverage, project metrics, risks, and the product demonstration. |
+| [MVP 1 presentation](https://docs.google.com/presentation/d/1sFD-yKGiqr22k68nBrgqkmlRdnznZlW0ya5UODnRAo8/edit) | First-release review and recorded demonstration. |
+| [Semester release plan](https://docs.google.com/document/d/1elGyO2bCb9kod126PnP7rMVunjc4Lg56BCcwBgMbuBs/edit) | Original release objectives, sprint scope, and schedule. |
+| [Resource estimate](https://docs.google.com/document/d/1KUd7tKKZeZs7wN0rti-hZZtWEAeD02-C9XMwbDoG2PU/edit) | Original effort assumptions and person-month estimate. |
+| [Risks and opportunities register](https://docs.google.com/document/d/1MlxDV7wjpbIMgdzFiHwcVxE87nU7_zIzNNdQIp0ca7M/edit) | Planning ratings, mitigation actions, and opportunities to save project time. |
+
+## Repository file guide
+
+Each path opens the file on this branch. For a full screen-by-screen walkthrough, use the frontend user and code guide listed below.
+
+### Build, configuration, and project documents
+
+| File | What it contains |
+| --- | --- |
+| [README.md](README.md) | Submission link, build and startup instructions, verification steps, and this file index. |
+| [docker-compose.yml](docker-compose.yml) | Defines the database, backend, and frontend services, build contexts, health dependency, ports, database volume, and instrument-output mount. |
+| [.env.example](.env.example) | Optional SMTP settings read by Compose for manager lockout emails. |
+| [.gitignore](.gitignore) | Excludes local environments, caches, generated files, editor settings, and the local environment file from Git. |
+| [backend/Dockerfile](backend/Dockerfile) | Builds the Python 3.12 image, installs runtime dependencies, copies the application, and starts Uvicorn. |
+| [backend/.dockerignore](backend/.dockerignore) | Empty Docker build-context exclusions file for the backend. |
+| [backend/requirements.txt](backend/requirements.txt) | Runtime Python packages for FastAPI, Uvicorn, SQLAlchemy, PostgreSQL, password hashing, scheduling, and barcode images. |
+| [backend/requirements-dev.txt](backend/requirements-dev.txt) | Includes the runtime requirements and adds HTTPX and pytest for the test suite. |
+| [frontend/Dockerfile](frontend/Dockerfile) | Builds the Nginx image with the proxy configuration and the browser assets. |
+| [frontend/.dockerignore](frontend/.dockerignore) | Empty Docker build-context exclusions file for the frontend. |
+| [frontend/nginx.conf](frontend/nginx.conf) | Serves the workspace on port 80 and forwards API and database-check requests to the backend. |
+| [frontend/package.json](frontend/package.json) | Defines the Node development-server and syntax-check npm commands. |
+| [frontend/server.mjs](frontend/server.mjs) | Runs the local static web server and API proxy. PORT and CLMS_API_URL override the development defaults. |
+| [frontend/check.mjs](frontend/check.mjs) | Parses each browser script and their combined scope, then checks the Node server syntax. |
+| [frontend/README.md](frontend/README.md) | Frontend startup, demo sequence, and an introduction to the browser code. |
+| [frontend/docs/frontend-guide.md](frontend/docs/frontend-guide.md) | Detailed user and code guide for the screens, buttons, request flow, reporting, checkout, and clinical workflow. |
+| [frontend/docs/CLMS-Frontend-Guide.docx](frontend/docs/CLMS-Frontend-Guide.docx) | Word edition of the frontend walkthrough covering core screens, reporting, and point of sale. |
+| [task-handoff-guide/README.md](task-handoff-guide/README.md) | Maps overlapping Jira stories to code, checks, and handoff notes, including reporting and checkout. |
+| [task-handoff-guide/CLMS-Team-Task-Handoff.docx](task-handoff-guide/CLMS-Team-Task-Handoff.docx) | Word edition of the team’s story and implementation handoff guide. |
+| [SPRINT-5-REPORT.md](SPRINT-5-REPORT.md) | Connects the five reporting and audit stories to endpoints, browser controls, services, and tests. |
+| [SPRINT-6-POS.md](SPRINT-6-POS.md) | Connects the four checkout stories to cart validation, signature capture, simulated payment methods, and receipts. |
+
+### Application startup and data model
+
+| File | What it contains |
+| --- | --- |
+| [__init__.py](backend/app/__init__.py) | Package marker for the FastAPI application. |
+| [main.py](backend/app/main.py) | Registers the routers and audit dependency, creates missing tables, schedules expiry checks, and exposes the API and database health endpoints. |
+| [migrate.py](backend/app/migrate.py) | Creates missing tables and updates older database schemas while preserving existing records. Run with python -m app.migrate. |
+| [bootstrap_manager.py](backend/app/bootstrap_manager.py) | Interactive command that creates the first manager and checks whether one already exists. |
+| [schemas.py](backend/app/schemas.py) | Shared Pydantic request and response models, including validation for accounts, patient data, inventory, tests, orders, and specimens. |
+| [security.py](backend/app/security.py) | Hashes and verifies passwords, checks expiring bearer sessions, and supplies role requirements to routes. |
+| [db/__init__.py](backend/app/db/__init__.py) | Package marker for the database layer. |
+| [db/database.py](backend/app/db/database.py) | Reads DATABASE_URL, creates the SQLAlchemy engine and session factory, and provides each request with a database session. |
+| [db/enums.py](backend/app/db/enums.py) | Declares the accepted user roles, notification types, and specimen types. |
+| [db/models.py](backend/app/db/models.py) | Defines the relational tables, keys, and relationships for accounts, clinical records, inventory, operations, audits, payments, and purchases. |
+
+### HTTP routes and services
+
+Each router in `backend/app/routers` defines the HTTP interface. The corresponding module in `backend/app/services` implements the database operations and business rules.
+
+| Workflow | Router and responsibility | Service and responsibility |
 | --- | --- | --- |
-| SXFT2-5 Basic Login | Email and password authentication against bcrypt hashes | Correct credentials return a token; incorrect credentials return 401 |
-| SXFT2-6 Create Patient Account | All four laboratory roles can create patient records with demographic and insurance fields | `POST /api/patients/` returns 201 and the stored patient ID |
-| SXFT2-20 Secure Log In | Expiring sessions, role checks, first-login password changes, five-attempt lockout, manager-only recovery | Unauthorized requests return 401; insufficient permissions return 403 |
+| Accounts | [accounts.py](backend/app/routers/accounts.py) — Manager endpoints for creating, viewing, listing, and unlocking accounts. | [account_service.py](backend/app/services/account_service.py) — Creates accounts and retrieves them with their linked profiles and notifications. |
+| Authentication | [auth.py](backend/app/routers/auth.py) — Login, current account, password change, and logout. | [auth_service.py](backend/app/services/auth_service.py) — Verifies credentials, issues sessions, tracks failed attempts, and handles password changes and unlocks. |
+| Staff | [staff.py](backend/app/routers/staff.py) — Manager endpoints for creating and retrieving laboratory staff. | [staff_service.py](backend/app/services/staff_service.py) — Links staff profiles to login accounts and reads staff details. |
+| Patients | [patients.py](backend/app/routers/patients.py) — Creates, lists, and updates patient profiles and returns laboratory history. | [patient_service.py](backend/app/services/patient_service.py) — Stores patient details and optional logins and assembles history scoped to one patient. |
+| Patient test records | [patient_records.py](backend/app/routers/patient_records.py) — Adds, retrieves, edits, and soft-deletes individual test records. | [patient_record_service.py](backend/app/services/patient_record_service.py) — Validates patient links, records changes, and marks deleted test records. |
+| Physicians | [physician.py](backend/app/routers/physician.py) — Registers physicians and exposes the physician directory. | [physician_service.py](backend/app/services/physician_service.py) — Creates physician records and lists directory entries. |
+| Physician orders | [physician_orders.py](backend/app/routers/physician_orders.py) — Accepts and retrieves telephone orders by order or patient. | [physician_order_service.py](backend/app/services/physician_order_service.py) — Saves the order and creates one linked pending run per ordered test definition. |
+| Specimens and barcodes | [samples.py](backend/app/routers/samples.py) — Collector endpoints to register a specimen and issue its PNG label. | [sample_service.py](backend/app/services/sample_service.py) — Links a specimen to its patient and run, assigns a barcode, and enforces one-time image issuance. |
+| Laboratory profile | [laboratory.py](backend/app/routers/laboratory.py) — Creates, views, and updates the laboratory profile. | [laboratory_service.py](backend/app/services/laboratory_service.py) — Stores one laboratory profile and rejects duplicate creation. |
+| Inventory | [inventory.py](backend/app/routers/inventory.py) — Handles material creation, receipts, removals, availability, removal history, and supply orders. | [inventory_service.py](backend/app/services/inventory_service.py) — Updates stock, records movements, places supply orders, and triggers low-stock and expiry notifications. |
+| Tests and reagent use | [lab_tests.py](backend/app/routers/lab_tests.py) — Defines assays, creates and starts runs, and retrieves run details and usage. | [lab_test_service.py](backend/app/services/lab_test_service.py) — Checks material quantities and expiry, consumes supplies on start, and records usage against the run. |
+| Operational reports | [operations.py](backend/app/routers/operations.py) — Accepts result receipts and maintenance events and takes an inclusive date range for the report. | [operations_service.py](backend/app/services/operations_service.py) — Joins result times to runs and specimens, calculates turnaround and machine averages, and totals maintenance downtime. |
+| Financial, inventory, and audit reports | [reporting.py](backend/app/routers/reporting.py) — Records test payments and exposes financial, inventory, transaction audit, and test activity views. | [reporting_service.py](backend/app/services/reporting_service.py) — Aggregates payments and stock movements, pages through audit events, and traces clinical activity by date. |
+| Point of sale | [purchases.py](backend/app/routers/purchases.py) — Validates a signed cart, looks up a run for checkout, and returns receipts to authorized staff. | [purchase_service.py](backend/app/services/purchase_service.py) — Saves purchase lines and tender type, handles repeated checkout requests, and reconstructs itemized receipts. |
+| Notifications | [notifications.py](backend/app/routers/notifications.py) — Empty placeholder for a separate notification router. The current UI reads notifications through the account endpoint. | [notification_service.py](backend/app/services/notification_service.py) — Creates and retrieves saved notifications, tracks read state, and sends configured lockout emails. |
 
-Patient creation follows ConOps 6.1.4. Authentication follows 6.2.1-6.2.7.
-Email is the login identifier, matching the existing account model. A patient record
-can exist without login credentials, matching the existing nullable `user_id` design.
-Patient creation and updates are available through the demo frontend. Patient
-deletion and transaction audit reporting remain outside this implementation.
+### Shared backend modules
 
-### Authentication
+| File | What it contains |
+| --- | --- |
+| [routers/__init__.py](backend/app/routers/__init__.py) | Package marker for the HTTP routers. |
+| [services/__init__.py](backend/app/services/__init__.py) | Package marker for the service layer. |
+| [services/audit_service.py](backend/app/services/audit_service.py) | Stages audit details for write requests and adds the event when the database transaction commits. |
+| [services/instrument_reader.py](backend/app/services/instrument_reader.py) | Empty placeholder for future automated instrument-file ingestion. |
 
-`POST /api/auth/login`:
+### Browser interface
 
-```json
-{
-  "email": "manager@example.com",
-  "password": "your temporary password"
-}
-```
+| File | What it contains |
+| --- | --- |
+| [index.html](frontend/public/index.html) | Entry page with the application, dialog, and notice containers. Loads the stylesheet and the browser scripts in dependency order. |
+| [styles.css](frontend/public/styles.css) | Layout, typography, navigation, forms, dialogs, responsive views, and receipt print styles. |
+| [app.js](frontend/public/app.js) | Starts the workspace and dispatches navigation, login, and other user actions to the relevant screen or form. |
+| [js/state.js](frontend/public/js/state.js) | Holds session and screen state, cached records, and helpers that control which screens a role can open. |
+| [js/api.js](frontend/public/js/api.js) | Sends authenticated HTTP requests, handles errors and PNG responses, refreshes data, and redacts the request history. |
+| [js/pages.js](frontend/public/js/pages.js) | Renders the sign-in screen, navigation, and the main workspace views. |
+| [js/forms.js](frontend/public/js/forms.js) | Builds and submits patient, inventory, staff, password, assay, and run forms and displays request history. |
+| [js/clinical.js](frontend/public/js/clinical.js) | Connects the physician directory, orders, specimen collection, barcode download, patient history, and laboratory profile to the API. |
+| [js/release-features.js](frontend/public/js/release-features.js) | Implements patient test-record forms, supply orders, notifications, operational result and maintenance entry, and the operational report view. |
+| [js/reporting.js](frontend/public/js/reporting.js) | Displays the financial, inventory, audit, and test activity reports and provides the test payment form. |
+| [js/purchases.js](frontend/public/js/purchases.js) | Manages the simulated cart, run lookups, typed signature, receipt lookup, and printing. |
+| [js/helpers.js](frontend/public/js/helpers.js) | Shared form controls, dialogs, table rendering, escaping, and formatting functions. |
+| [js/icons.js](frontend/public/js/icons.js) | Defines the inline SVG icons used by navigation and controls. |
+| [js/sample-data.js](frontend/public/js/sample-data.js) | Supplies in-memory example records and simulated responses for the optional sample workspace. |
 
-The response includes `access_token`, `token_type`, `expires_in` (1800 seconds), and
-`password_change_required`. Send `Authorization: Bearer <access_token>` on subsequent
-requests. Only a SHA-256 digest of the random session token is stored in the database.
-Passwords are hashed with bcrypt and never returned by the API. New passwords must
-contain text, have at least eight characters, and fit bcrypt's 72 UTF-8 byte limit.
-The local Docker setup uses HTTP; a deployed client must connect through HTTPS to
-protect passwords and Bearer tokens in transit.
+### Backend tests
 
-- `GET /api/auth/me`: returns the current account's ID, email, and role.
-- `POST /api/auth/change-password`: accepts `current_password` and `password` (the
-  new password). Requires the current password and a different new password.
-  Revokes all of the user's sessions, so log in again afterward.
-- `POST /api/auth/logout`: revokes the current session and returns 204.
-- `POST /api/accounts/{account_id}/unlock`: manager-only recovery; clears the
-  failed-attempt count and invalidates any remaining sessions.
-
-Five consecutive incorrect passwords lock the account, including its active sessions.
-A successful login before the fifth failure resets the count. Unknown emails, wrong
-passwords, and locked accounts receive the same 401 message. Locked accounts stay
-locked until a manager unlocks them. New accounts can use only `me`, password change,
-and logout until the temporary password has been changed.
-
-### Patient creation
-
-Any manager, collector, technician, or cashier may submit:
-
-```json
-{
-  "name": "Example Patient",
-  "date_of_birth": "1990-01-02",
-  "address": "123 Example Street",
-  "phone_number": "520-555-0100",
-  "email": "patient@example.com",
-  "insurance_provider": "Example Insurance",
-  "insurance_policy": "POL-123"
-}
-```
-
-Name, birth date, address, and phone number are required. Birth dates cannot be in
-the future; required text cannot be blank. Email and insurance fields remain optional
-to preserve the existing patient model's behavior. Responses include all these fields.
-
-To create a linked patient login in the same transaction, additionally provide:
-
-```json
-{
-  "user_account": {
-    "email": "patient@example.com",
-    "password": "Temporary123!",
-    "role": "patient"
-  }
-}
-```
-
-Only the patient role is accepted here. Duplicate login emails return 409 and roll
-back both records. Patient/provider logins can access their identity and password
-functions; they cannot list laboratory patient records or administer accounts.
-
-### Staff and account administration
-
-Only managers may access `/api/accounts/` and `/api/staff/`. Their existing request
-and response shapes are preserved. Staff creation requires one of `manager`,
-`collector`, `technician`, or `cashier`; patient/provider roles cannot be assigned to
-staff records. Account emails are trimmed and lowercased when created.
-
-### Lockout email setup
-
-Copy `.env.example` to `.env` and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`,
-and, if needed, `SMTP_USER`/`SMTP_PASSWORD`. Docker Compose passes these settings to
-the backend. The SMTP server must support STARTTLS. After changing these settings,
-run `docker compose up -d --force-recreate backend` to reload the container environment.
-On the fifth failed login, the backend sends one email to all manager accounts.
-Email delivery requires these settings and reachable SMTP; missing configuration or
-delivery failures are logged while the account remains locked. Delivery is synchronous
-and has no automatic retry. Tests use a mocked SMTP connection and send no real email.
-
-## Tests
-
-From the repository root, using Python 3.12 or newer:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
-$env:PYTHONPATH = "backend"
-.\.venv\Scripts\python.exe -m pytest backend/tests -q
-```
-
-Tests use isolated in-memory SQLite databases. They cover login failures and success,
-token expiry/revocation, first-login password changes, role restrictions, lockout and
-recovery, email generation, patient validation, atomic linked account creation, and
-repeatable migration. PostgreSQL row locking is used to serialize login attempts;
-that concurrency behavior requires a running PostgreSQL instance to verify.
-
-For a Jira demo, show the successful operations above, then repeat patient creation
-without authorization (401), with a patient login (403), and with a blank address
-(422). Show five incorrect logins, rejection of the correct password while locked,
-manager unlock, and successful login afterward. Actual SMTP delivery and the Docker
-deployment should be checked in the team's configured environment before closing
-the stories as deployed.
-
-## Clinical workflow demo
-
-The live **Clinical workflow** screen connects physician registration and telephone orders, specimen collection and barcode issuance, patient lab history, and laboratory profile editing. Start as manager to create a physician, patient, supply, and test definition. Enter a physician order and copy its run ID. Sign in as collector and use the same patient and run IDs to collect the specimen and issue its PNG barcode. Reopen the run as manager before demonstrating operations, checkout, and reports. Test definitions and runs can be referenced by ID.
-
-The browser uses the existing clinical endpoints and server role checks. Machine ID and result receipt time can be recorded under **Operational Reports**. Automated machine file import is outside this browser walkthrough.
+| File | What it contains |
+| --- | --- |
+| [conftest.py](backend/tests/conftest.py) | Sets up isolated SQLite sessions, fictional accounts for all six roles, the FastAPI test client, and sign-in helpers. |
+| [test_auth_and_patients.py](backend/tests/test_auth_and_patients.py) | Tests sessions, password changes, lockout and recovery, account permissions, patient data validation, and migrations. |
+| [test_inventory_release.py](backend/tests/test_inventory_release.py) | Tests receiving versus ordering, expiry and stock thresholds, notifications, manager permissions, and inventory migration. |
+| [test_laboratory.py](backend/tests/test_laboratory.py) | Tests creation, retrieval, validation, and update of the laboratory profile and its access rules. |
+| [test_operational_reports.py](backend/tests/test_operational_reports.py) | Checks report roles and date validation, specimen turnaround, machine run averages, and maintenance downtime. |
+| [test_patient_lab_history.py](backend/tests/test_patient_lab_history.py) | Checks linked and unlinked specimens, test history, deleted record filtering, role restrictions, and separation between patients. |
+| [test_patient_records.py](backend/tests/test_patient_records.py) | Tests creation, lookup, updates, soft deletion, and permissions for patient test records. |
+| [test_purchases.py](backend/tests/test_purchases.py) | Tests signed multi-item checkout, simulated payment methods, receipt access, repeat requests, audit entries, and invalid cart handling. |
+| [test_sprint5_reports.py](backend/tests/test_sprint5_reports.py) | Checks payment totals, stock movement, persistent audit entries, and test activity linking specimens, machines, and record edits. |
