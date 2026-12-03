@@ -425,3 +425,28 @@ class TestPayment(Base):
     paid_at = Column(DateTime(timezone=True), nullable=False, index=True)
 
     __table_args__ = (CheckConstraint("amount > 0", name="ck_test_payment_positive"),)
+
+
+class TestPurchase(Base):
+    __tablename__ = "test_purchases"
+
+    id = Column(Integer, primary_key=True)
+    request_id = Column(String(36), nullable=False, unique=True)
+    recorded_by_user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+    signature_name = Column(String(120), nullable=False)
+    method = Column(String(10), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    items = relationship("TestPurchaseItem", order_by="TestPurchaseItem.id")
+
+
+class TestPurchaseItem(Base):
+    __tablename__ = "test_purchase_items"
+
+    id = Column(Integer, primary_key=True)
+    purchase_id = Column(ForeignKey("test_purchases.id"), nullable=False, index=True)
+    run_id = Column(ForeignKey("lab_test_runs.id"), nullable=False, unique=True)
+    test_name = Column(String(100), nullable=False)
+    sample_number = Column(String(20), nullable=True)
+    amount = Column(Numeric(12, 2), nullable=False)
+
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_test_purchase_item_positive"),)
