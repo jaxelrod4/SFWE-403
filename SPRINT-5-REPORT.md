@@ -100,3 +100,7 @@ For a specimen collected at 09:00, started at 09:10, and received at 09:40, the 
 For the four additional reports, `utc_period()` converts the start date to midnight UTC and the end date to midnight UTC on the following day. `in_period()` applies an inclusive lower bound and exclusive upper bound, which includes the entire selected end date. Operational Reports uses the same boundaries inside its own `generate_report()`.
 
 The [Sprint 5 tests](backend/tests/test_sprint5_reports.py) show concrete request and response examples for payments, audit pagination, inventory movement, and specimen tracing. The [Operational Reports tests](backend/tests/test_operational_reports.py) cover repeated result receipts, dates, roles, and the difference between completed runs and measured specimen turnarounds.
+
+## Sprint 6 point of sale
+
+The [Sprint 6 POS code guide](SPRINT-6-POS.md) describes signed checkout and printable receipts. Simulated POS purchases have their own records and appear in the audit log. Sprint 5 Financial Reports continue to summarize the existing external-payment ledger.

@@ -47,6 +47,7 @@ If no manager exists yet, run the bootstrap command in the backend setup below.
 | Test runs | Define material requirements, create/open a run, start it once, and inspect consumption; the backend rejects expired materials and insufficient stock |
 | Operational Reports | Technicians and managers can record result receipts, log maintenance, and report turnaround, per-machine performance, and downtime |
 | Reports & audit | Financial and inventory summaries, persistent audit events, test activity, and recording completed test payments |
+| Point of sale | Record signed simulated test purchases with cash, debit, or credit labels and print or reopen itemized receipts |
 | Team & access | Create staff profiles and standalone logins, and unlock accounts |
 | Notifications | Managers can view saved low-stock and expiry messages from their own account |
 | Request activity | Inspect the last 40 requests and responses, with passwords and tokens redacted |
@@ -161,6 +162,12 @@ The reporting period uses the result receipt date for runs and the performed dat
 ## Sprint 5 reporting and audit
 
 See the [Sprint 5 feature and code report](SPRINT-5-REPORT.md) for the five stories, their API and UI entry points, and a demo sequence. In the live workspace **Reports & audit** gives managers access to financial, inventory, and transaction audit reports, laboratory staff access to test activity, and cashiers and managers access to record completed test payments. Run the standard migration first.
+
+## Sprint 6 point of sale
+
+Run the standard migration, sign in as laboratory staff, and open **Point of sale** in the live workspace. Use **New purchase** to look up one or more test runs by ID, enter USD prices, choose the simulated payment method, and capture the customer’s typed signature for the entire cart. Record the checkout and use **Print receipt** or **Open receipt**. Saved receipts are available to the staff member who recorded the purchase and to managers.
+
+The POS stores simulated purchases separately from the existing external-payment ledger. See the [Sprint 6 POS code guide](SPRINT-6-POS.md) for the story mapping, request flow, and demo.
 
 ## Task handoff guide
 
