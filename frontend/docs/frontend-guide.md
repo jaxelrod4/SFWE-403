@@ -545,3 +545,11 @@ A run without a linked specimen contributes to machine performance. The specimen
 - **Test activity** is available to laboratory staff. Use a period that covers run creation, collection, testing, or result receipt. The report also displays manual patient test record changes. Use fictional patients when demonstrating this screen.
 
 Report dates are inclusive UTC dates. The **Request activity** drawer is a browser troubleshooting aid. **Audit log** is the persistent server view. The report forms and tables live in `public/js/reporting.js`. The backend handles role enforcement and calculations.
+
+## Point of sale
+
+1. Sign in with a laboratory staff account. Get a run ID for each test from the **Test runs** workflow, then open **Point of sale → New purchase**.
+2. Enter a run ID, select **Look up test**, and enter a price. Add lines as needed. The customer types their name and confirms that the signature covers the cart.
+3. Choose cash, debit, or credit. Select **Record simulated purchase**, then select **Print receipt** to print or save as PDF. **Open receipt** retrieves a saved receipt by its number for the employee who recorded it or a manager.
+
+`public/js/purchases.js` builds the cart and receipt. `public/app.js` dispatches its actions, `public/js/api.js` sends the protected requests, and `public/styles.css` formats the print view. The request inspector hides POS inputs and responses. The signed checkout uses example prices and payment method labels. See the [Sprint 6 guide](../../SPRINT-6-POS.md) for the backend flow.
