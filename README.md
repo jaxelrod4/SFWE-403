@@ -325,3 +325,9 @@ without authorization (401), with a patient login (403), and with a blank addres
 manager unlock, and successful login afterward. Actual SMTP delivery and the Docker
 deployment should be checked in the team's configured environment before closing
 the stories as deployed.
+
+## Clinical workflow demo
+
+The live **Clinical workflow** screen connects physician registration and telephone orders, specimen collection and barcode issuance, patient lab history, and laboratory profile editing. Start as manager to create a physician, patient, supply, and test definition. Enter a physician order and copy its run ID. Sign in as collector and use the same patient and run IDs to collect the specimen and issue its PNG barcode. Reopen the run as manager before demonstrating operations, checkout, and reports. Test definitions and runs can be referenced by ID.
+
+The browser uses the existing clinical endpoints and server role checks. Machine ID and result receipt time can be recorded under **Operational Reports**. Automated machine file import is outside this browser walkthrough.
