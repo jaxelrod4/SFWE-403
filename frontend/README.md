@@ -1,29 +1,16 @@
-# CLMS frontend walkthrough
+# CLMS frontend
 
-This is a limited demo frontend written with HTML, CSS, and JavaScript. It lets
-the team demonstrate the existing FastAPI endpoints without entering JSON in
-Swagger for every action.
+The CLMS web interface uses HTML, CSS, and JavaScript. It calls the FastAPI backend to manage clinical records, inventory, reports, and simulated checkout.
 
-Use the [current frontend guide](docs/frontend-guide.md). It includes the screen
-walkthrough, file map, request flow, JavaScript explanations, and troubleshooting.
+## Run the frontend
 
-## Start and use the demo
+Follow the [repository setup instructions](../README.md#build-and-run) to build the app, migrate the database, and create the first manager account. Open the [workspace](http://localhost:3000). After changing a temporary password, sign in with the new password. Use the [local SQLite setup](../README.md#run-locally-without-docker) to develop without Docker.
 
-Use the [repository build instructions](../README.md#build-and-run) for the final branch, migration, first manager account, and password change. Open [the workspace](http://localhost:3000) and sign in again after changing the temporary password. The README also includes a [local SQLite setup](../README.md#run-a-local-demo-without-docker).
+**Explore sample workspace** uses temporary browser data. To verify persistent records or role permissions, sign in with a live account. Follow the [example workflow](../README.md#example-workflow) to try the main features. The [frontend guide](docs/frontend-guide.md) covers screen controls, roles, and troubleshooting.
 
-**Explore sample workspace** rehearses core screens with temporary browser data. Use live accounts for the final demonstration. The [role table](docs/frontend-guide.md#live-login-sample-mode-and-roles) lists what each participant can show.
+**Request activity** shows request methods, endpoints, and statuses. The inspector masks credentials and omits payloads for specimen, physician-order, patient-history, test-activity, and purchase requests.
 
-## A short presentation sequence
-
-1. As **manager**, create a fictional patient and physician. Receive 20 mL of a reagent and define a test that uses 2 mL. Under **Clinical workflow → New physician order**, select the patient, physician and test by ID. Save the returned run ID.
-2. As **collector**, use **Clinical workflow → Collect specimen** with the patient and run IDs. Use the returned specimen ID in **Issue barcode** and save the PNG before closing. The server issues it once.
-3. As **manager**, open the existing run under **Test runs**, start it and inspect **View usage**. The run consumes 2 mL once, leaving 18 mL. In **Inventory report**, select the UTC dates of receipt and run start to see the two movements.
-4. As **technician** or **manager**, open **Operational Reports**. Record the result receipt for the started run, log maintenance for the same machine, then generate the report. Show collection-to-receipt turnaround and start-to-receipt machine time.
-5. As **cashier**, look up that run in **Point of sale**, enter a price, select a method, type a fictional signature and confirm. Reopen the receipt by number. As **manager**, find the purchase ID in **Audit log** and the specimen and machine in **Test activity**. **Financial report** totals payments entered separately via **Record test payment**.
-
-For access-management and patient-record examples, use the [detailed walkthrough](docs/frontend-guide.md). **Request activity** shows the method, endpoint and status. The inspector masks credentials and omits payloads for specimen, physician-order, patient-history, test-activity and purchase requests.
-
-## Read the code in this order
+## Browser code
 
 | File | Responsibility |
 | --- | --- |
@@ -111,7 +98,7 @@ It uses ordinary `if` statements and `await` calls, then calls `renderPage()`.
 API endpoints determine permissions; disabling a navigation button is a visual
 convenience rather than the access-control mechanism.
 
-## Explain the infrastructure briefly
+## Web server and development commands
 
 `nginx.conf` serves the static frontend and forwards `/api/` requests to the
 backend container. The frontend therefore calls paths such as `/api/patients/`
@@ -130,15 +117,7 @@ Run `npm run check` inside `frontend` to check script syntax and shared variable
 declarations. It does not replace browser or backend tests. After changing files
 under `public`, rebuild the Docker frontend to see them in that container.
 
-## Suggested explanation to the team
-
-The frontend uses plain HTML, CSS, and JavaScript. Each screen has a rendering
-function, each form reads inputs into an object, and one request function sends
-that object to FastAPI. The backend handles validation, permissions, and database
-changes. After a successful request, the frontend reloads the relevant records
-and redraws the screen. Sample mode is separate and is only for rehearsal.
-
-## New release controls
+## Patient records, inventory, and notifications
 
 `public/js/release-features.js` contains patient test records, supply orders,
 availability labels, and the notifications dialog. It uses the existing shared
@@ -159,7 +138,7 @@ below the threshold. Expiry checks run on backend startup and at 6 AM Phoenix ti
 Newly dated materials may need the next check before their message appears.
 There is no mark-as-read API exposed by the merged backend.
 
-Patient records, orders, and runs displayed by the demo are session-scoped lists.
+Patient records, orders, and runs shown in the workspace are session-scoped lists.
 The backend persists their changes; it does not expose list-all endpoints for
 these resources. Keep returned IDs to reopen records and runs after reloading.
 
