@@ -50,6 +50,74 @@ async function handleAction(action, button) {
     case "password":
       openPasswordForm();
       break;
+    case "clinical-physicians":
+      await openPhysicianDirectory();
+      break;
+    case "clinical-add-physician":
+      openPhysicianForm();
+      break;
+    case "clinical-order":
+      openPhysicianOrderForm();
+      break;
+    case "clinical-orders":
+      openFindOrders();
+      break;
+    case "clinical-sample":
+      openSampleCollection();
+      break;
+    case "clinical-barcode":
+      openBarcodeIssuance();
+      break;
+    case "clinical-history":
+      openPatientLabHistory();
+      break;
+    case "clinical-lab":
+      await openLaboratoryProfile();
+      break;
+    case "pos-new":
+      openPurchaseForm();
+      break;
+    case "pos-open":
+      openPurchaseReceiptForm();
+      break;
+    case "pos-add":
+      addPurchaseLine();
+      break;
+    case "pos-remove":
+      if (document.getElementById("purchase-lines").children.length > 1) {
+        button.closest(".pos-line").remove();
+        resetPurchaseSignature();
+      }
+      break;
+    case "pos-check":
+      await checkPurchaseLine(button);
+      break;
+    case "pos-print":
+      window.print();
+      break;
+    case "report-financial":
+    case "report-inventory":
+    case "report-audit":
+    case "report-test-activity":
+      openReportingPeriod(action.slice("report-".length));
+      break;
+    case "report-payment":
+      openTestPaymentForm();
+      break;
+    case "report-audit-page":
+      await loadReportingView("audit", new URLSearchParams({
+        start: button.dataset.start, end: button.dataset.end, offset: button.dataset.offset,
+      }));
+      break;
+    case "operations-report":
+      openOperationalReport();
+      break;
+    case "operations-result":
+      openResultReceiptForm();
+      break;
+    case "operations-maintenance":
+      openMachineMaintenanceForm();
+      break;
     case "notifications":
       await openNotifications();
       break;
@@ -264,6 +332,9 @@ app.addEventListener("input", handleSearch);
 overlay.addEventListener("click", handleButtonClick);
 overlay.addEventListener("submit", handleDialogForm);
 overlay.addEventListener("change", togglePatientLoginFields);
+overlay.addEventListener("input", (event) => {
+  if (event.target.closest("#purchase-lines") || event.target.id === "pos-method") resetPurchaseSignature();
+});
 overlay.addEventListener("click", function (event) {
   if (event.target.matches("[data-dismiss]")) closeDialog();
 });

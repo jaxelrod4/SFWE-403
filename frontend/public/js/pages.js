@@ -79,6 +79,10 @@ const pages = {
   records: ["people", "Patient records"],
   inventory: ["box", "Inventory"],
   tests: ["flask", "Test runs"],
+  operations: ["flask", "Operational Reports"],
+  clinical: ["flask", "Clinical workflow"],
+  reporting: ["grid", "Reports & audit"],
+  purchases: ["grid", "Point of sale"],
   access: ["shield", "Team & access"],
 };
 function renderWorkspace() {
@@ -570,6 +574,18 @@ function renderPage() {
       break;
     case "tests":
       pageHtml = getTestsHtml();
+      break;
+    case "purchases":
+      pageHtml = getPurchasesHtml();
+      break;
+    case "clinical":
+      pageHtml = getClinicalHtml();
+      break;
+    case "reporting":
+      pageHtml = getReportingHtml();
+      break;
+    case "operations":
+      pageHtml = getOperationsHtml();
       break;
     case "access":
       pageHtml = getTeamHtml(refreshButton);

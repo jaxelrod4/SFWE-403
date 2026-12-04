@@ -3,6 +3,7 @@ from sqlalchemy import select, update, func
 from sqlalchemy.orm import Session
 
 from app import schemas
+from app.services.audit_service import identify_resource
 from app.db.models import InventoryItem, LabTestDefinition, LabTestMaterial, LabTestRun, LabTestConsumption
 from datetime import date
 
@@ -67,6 +68,8 @@ def create_run(db: Session, data: schemas.LabTestRunCreate):
         )
 
         db.add(run)
+        db.flush()
+        identify_resource(db, run.id)
         db.commit()
 
     except Exception:

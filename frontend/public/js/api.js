@@ -57,9 +57,12 @@ function resetSession() {
   closeDialog();
 }
 
-async function sendRequest(method, path, requestData) {
+async function sendRequest(method, path, requestData, expectsPng = false) {
   const startTime = performance.now();
   const wasSampleRequest = appState.sampleMode;
+  const restricted = path.startsWith("/api/purchases/") || path.startsWith("/api/samples/")
+    || path.startsWith("/api/physician-orders/") || path.includes("/lab-history")
+    || path.startsWith("/api/reports/test-activity?");
   let status = 0;
   let responseData = null;
 
@@ -88,6 +91,13 @@ async function sendRequest(method, path, requestData) {
       try {
         const response = await fetch(path, options);
         status = response.status;
+        if (expectsPng && response.ok) {
+          if (response.headers.get("content-type")?.split(";")[0] !== "image/png") {
+            throw new Error("The API returned an unexpected barcode format.");
+          }
+          appState.apiConnected = true;
+          return await response.blob();
+        }
         const text = await response.text();
         if (text) {
           try {
@@ -132,8 +142,8 @@ async function sendRequest(method, path, requestData) {
       method: method,
       path: path,
       status: status,
-      body: hideSecrets(requestData),
-      data: hideSecrets(responseData),
+      body: restricted ? undefined : hideSecrets(requestData),
+      data: restricted ? "[Restricted response]" : hideSecrets(responseData),
       ms: Math.round(performance.now() - startTime),
       sample: wasSampleRequest,
       time: new Date().toLocaleTimeString(),

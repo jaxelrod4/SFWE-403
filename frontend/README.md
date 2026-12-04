@@ -1,67 +1,16 @@
-# CLMS frontend walkthrough
+# CLMS frontend
 
-This is a limited demo frontend written with HTML, CSS, and JavaScript. It lets
-the team demonstrate the existing FastAPI endpoints without entering JSON in
-Swagger for every action.
+The CLMS web interface uses HTML, CSS, and JavaScript. It calls the FastAPI backend to manage clinical records, inventory, reports, and simulated checkout.
 
-Use the [current frontend guide](docs/frontend-guide.md). It includes the screen
-walkthrough, file map, request flow, JavaScript explanations, and troubleshooting.
+## Run the frontend
 
-## Start and use the demo
+Follow the [repository setup instructions](../README.md#build-and-run) to build the app, migrate the database, and create the first manager account. Open the [workspace](http://localhost:3000). After changing a temporary password, sign in with the new password. Use the [local SQLite setup](../README.md#run-locally-without-docker) to develop without Docker.
 
-1. Start Docker Desktop and wait for its engine to be ready.
-2. For an existing database, run `docker compose up -d db`, then
-   `docker compose run --build --rm backend python -m app.migrate`.
-   Existing materials receive a capacity of 100 for compatibility; review that
-   value before relying on low-stock thresholds for those materials.
-3. Run `docker compose up -d --build backend frontend`.
-4. Open http://localhost:3000.
-5. Choose **Explore sample workspace** to practice with browser-only sample data,
-   or enter your real manager account credentials to use the API.
+**Explore sample workspace** uses temporary browser data. To verify persistent records or role permissions, sign in with a live account. Follow the [example workflow](../README.md#example-workflow) to try the main features. The [frontend guide](docs/frontend-guide.md) covers screen controls, roles, and troubleshooting.
 
-Open the localhost URL in a browser. Do not double-click `public/index.html` or
-open its `file://` URL: its script paths and API requests require the web server.
-If you only see a blank page, check the address before changing the code.
+**Request activity** shows request methods, endpoints, and statuses. The inspector masks credentials and omits payloads for specimen, physician-order, patient-history, test-activity, and purchase requests.
 
-Use a manager login to demonstrate all six screens. Other roles see only the
-functions they may use. The backend checks permissions even if someone changes
-the browser code. For a new account, replace its temporary password when prompted,
-then sign in again. Existing setup and manager bootstrap instructions are in the
-repository's main README.
-
-Sample mode shows a banner and uses simulated responses. It never changes the
-database and resets when you leave it or reload. Use a live login when demonstrating
-actual authentication, validation, or permission rules.
-
-## A short presentation sequence
-
-1. **Overview**: explain that the cards summarize the records loaded for this
-   account. Test runs shown here are only those opened in this browser session.
-2. **Patients**: click New patient, fill in the required fields, and create a
-   profile. Use View, then Edit to update its phone number. Optional linked login
-   fields create patient credentials in the same request.
-3. **Patient records**: create a test record using a patient ID, update its result,
-   then demonstrate manager soft deletion. The patient profile stays intact.
-4. **Inventory**: create Demo reagent with unit mL, capacity 100, and an expiry
-   date in the future. Receive 20. Order supplies to record a request without
-   changing stock. Removal below 20 generates a low-stock notification.
-   Remove 2 with a reason, then open History. Show the remaining quantity and the
-   recorded removal. Live changes persist, so use demonstration records.
-5. **Test runs**: click Define assay. Give it a name and select the material with a
-   requirement of 1. Create a new run using the returned definition ID. Start the
-   run, then click View usage. Starting consumes its required materials once.
-6. **Team and access**: show staff profiles and login accounts. Managers can add
-   staff, create standalone credentials, and unlock an account. An account ID is
-   different from a staff or patient ID. The API does not expose lock state, so the
-   screen does not claim to show which accounts are locked.
-6. **Request activity**: open this panel to show the method, endpoint, HTTP status,
-   request body, and response. Passwords and tokens are redacted. Sample requests
-   are explicitly labeled simulated.
-
-The lock icon opens the password form. The sign-out icon revokes the current live
-session. After a password change, all of that user's sessions end, so sign in again.
-
-## Read the code in this order
+## Browser code
 
 | File | Responsibility |
 | --- | --- |
@@ -74,6 +23,10 @@ session. After a password change, all of that user's sessions end, so sign in ag
 | `public/js/helpers.js` | Contains small shared helpers for tables, inputs, dialogs, formatting, and messages. |
 | `public/styles.css` | Controls colors, spacing, cards, tables, dialogs, and responsive layouts. |
 | `public/js/sample-data.js` | Contains the optional sample records and simulated responses. It is separate from live HTTP requests. |
+| `public/js/release-features.js` | Handles patient test records, supply orders, availability indicators, notifications and operational reporting. |
+| `public/js/clinical.js` | Handles laboratory profile, physicians, orders, specimen collection, barcode downloads and patient lab history. |
+| `public/js/reporting.js` | Handles report dates, external payments, financial and inventory summaries, audit pagination and test activity. |
+| `public/js/purchases.js` | Handles the cart, run lookup, signature confirmation, receipt retrieval and browser printing. |
 | `public/js/icons.js` | Contains SVG icon shapes; no business logic. |
 
 The JavaScript files share a browser scope. `index.html` uses `defer` to load them
@@ -113,11 +66,7 @@ array. These arrays are a temporary browser copy; PostgreSQL remains the source
 of truth for live records. The login token is kept in this tab's session storage
 so a refresh can restore the session. Passwords are not stored there.
 
-`renderPage()` uses a switch to choose `getOverviewHtml()`, `getPatientsHtml()`,
-`getInventoryHtml()`, `getTestsHtml()`, or `getTeamHtml()`. It places that HTML in
-the `main` element. HTML strings use backticks so they can span lines. `${value}`
-inserts a JavaScript value into the string. `escapeHtml()` protects user/API text
-before it is inserted into HTML.
+`renderPage()` selects the renderer for the current page. For example, `getPatientsHtml()` builds the directory and `getClinicalHtml()` builds the role-specific clinical actions. Each returns HTML for the main container. `escapeHtml()` escapes values inserted into that markup.
 
 `showDialog()` puts a form into the overlay container and remembers its submit
 function in `currentFormHandler`. It also keeps keyboard focus inside the dialog.
@@ -149,7 +98,7 @@ It uses ordinary `if` statements and `await` calls, then calls `renderPage()`.
 API endpoints determine permissions; disabling a navigation button is a visual
 convenience rather than the access-control mechanism.
 
-## Explain the infrastructure briefly
+## Web server and development commands
 
 `nginx.conf` serves the static frontend and forwards `/api/` requests to the
 backend container. The frontend therefore calls paths such as `/api/patients/`
@@ -168,15 +117,7 @@ Run `npm run check` inside `frontend` to check script syntax and shared variable
 declarations. It does not replace browser or backend tests. After changing files
 under `public`, rebuild the Docker frontend to see them in that container.
 
-## Suggested explanation to the team
-
-The frontend uses plain HTML, CSS, and JavaScript. Each screen has a rendering
-function, each form reads inputs into an object, and one request function sends
-that object to FastAPI. The backend handles validation, permissions, and database
-changes. After a successful request, the frontend reloads the relevant records
-and redraws the screen. Sample mode is separate and is only for rehearsal.
-
-## New release controls
+## Patient records, inventory, and notifications
 
 `public/js/release-features.js` contains patient test records, supply orders,
 availability labels, and the notifications dialog. It uses the existing shared
@@ -197,6 +138,22 @@ below the threshold. Expiry checks run on backend startup and at 6 AM Phoenix ti
 Newly dated materials may need the next check before their message appears.
 There is no mark-as-read API exposed by the merged backend.
 
-Patient records, orders, and runs displayed by the demo are session-scoped lists.
+Patient records, orders, and runs shown in the workspace are session-scoped lists.
 The backend persists their changes; it does not expose list-all endpoints for
 these resources. Keep returned IDs to reopen records and runs after reloading.
+
+## Operational Reports
+
+In the live workspace, sign in as a technician or manager and open **Operational Reports**. Start with a run ID supplied by a manager through **Test runs**, then record its result receipt. Log a maintenance event using the same machine ID and generate a report that covers both events. Date filters use UTC. A linked specimen provides the collection timestamp for turnaround. See the [frontend guide](docs/frontend-guide.md#operational-reports) for a complete walkthrough.
+
+## Reports and audit
+
+In the live workspace, open **Reports & audit**. For managers it offers financial reports, inventory movement, and the transaction audit log. All laboratory roles can review test activity. Cashiers and managers can record a completed payment against a test run. Select inclusive UTC report dates. See the [frontend guide](docs/frontend-guide.md#reports-and-audit) for steps and the [Sprint 5 report](../SPRINT-5-REPORT.md) for code locations.
+
+## Point of sale
+
+In the live workspace, laboratory staff can open **Point of sale** to look up test runs, set prices, record the customer's typed signature, and select cash, debit, or credit for a simulated purchase. The screen shows the itemized receipt after saving and can reopen receipts by number. See the [Sprint 6 POS code guide](../SPRINT-6-POS.md) for the code flow.
+
+## Clinical workflow
+
+Open **Clinical workflow** in the live workspace for physician orders, specimen collection and barcodes, patient history, and the laboratory profile. Available actions depend on the signed-in role. See the [frontend guide](docs/frontend-guide.md#clinical-workflow-demo) for the walkthrough.

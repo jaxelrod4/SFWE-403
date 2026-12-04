@@ -98,3 +98,104 @@ async function openNotifications() {
     '<p class="note">Low-stock messages appear when a removal crosses below 20% of capacity. Expiry messages are checked at backend startup and daily at 6 AM Phoenix time. Messages stay visible; there is no mark-as-read control.</p>' +
     renderTable(["Type", "Message", "Created"], rows, "No notifications yet"), null, true);
 }
+
+function getOperationsHtml() {
+  return renderHeading(
+    "Operational Reports",
+    "Review specimen turnaround, machine performance, and maintenance.",
+    renderButton("operations-report", "Generate report", "arrow"),
+    "LAB OPERATIONS",
+  ) + `<section class="card"><div class="card-head"><div>
+    <h2>Record machine activity</h2>
+    <p>Use the same machine ID for result receipts and maintenance. Enter event times in your local time zone.</p>
+    </div><div class="page-actions">
+      ${renderButton("operations-result", "Record result receipt", "plus", true)}
+      ${renderButton("operations-maintenance", "Log maintenance", "plus", true)}
+    </div></div></section>`;
+}
+
+function openOperationalReport() {
+  const today = new Date().toISOString().slice(0, 10);
+  showDialog("Generate operational report", "Both dates are inclusive and use UTC.",
+    '<div class="form-grid">' +
+    createInput("start", "Start date", "date", today, true) +
+    createInput("end", "End date", "date", today, true) + '</div>' +
+    renderFormButtons("Generate report"),
+    async function loadOperationalReport(form) {
+      const dates = new URLSearchParams(new FormData(form));
+      const report = await sendRequest("GET", "/api/operations/report?" + dates);
+      closeDialog();
+      showOperationalReport(report, dates);
+    });
+}
+
+function showOperationalReport(report, dates) {
+  const minutes = (value) => value === null ? "—" : value.toFixed(2);
+  const machineRows = report.machines.map((machine) => `<tr>
+    <td>${escapeHtml(machine.machine_id)}</td>
+    <td>${machine.completed_runs}</td>
+    <td>${minutes(machine.average_run_minutes)}</td>
+    <td>${machine.maintenance_downtime_minutes}</td>
+  </tr>`).join("");
+  const maintenanceRows = report.maintenance.map((entry) => `<tr>
+    <td>${escapeHtml(entry.machine_id)}</td>
+    <td>${escapeHtml(entry.kind)}</td>
+    <td>${escapeHtml(new Date(entry.performed_at).toISOString().replace("T", " ").slice(0, 16))}</td>
+    <td>${entry.downtime_minutes}</td>
+  </tr>`).join("");
+  showDialog("Operational report", `${escapeHtml(dates.get("start"))} through ${escapeHtml(dates.get("end"))} (UTC)`,
+    `<p>Recorded completions: <strong>${report.completed_runs}</strong><br>
+      Measured specimen turnarounds: <strong>${report.measured_turnarounds}</strong><br>
+      Average collection-to-result turnaround (min): <strong>${minutes(report.average_turnaround_minutes)}</strong></p>
+      <h3>Machine performance</h3>` +
+    renderTable(["Machine ID", "Completed runs", "Avg. start-to-result (min)", "Logged downtime (min)"],
+      machineRows, "No machine activity in this period", "Try a different date range.") +
+    "<h3>Maintenance history</h3>" +
+    renderTable(["Machine ID", "Type", "Performed (UTC)", "Downtime (min)"],
+      maintenanceRows, "No maintenance in this period", "Logged maintenance appears here."),
+    null, true);
+}
+
+function openResultReceiptForm() {
+  showDialog("Record result receipt", "Use the ID of a started test run.",
+    '<div class="form-grid">' +
+    createInput("run_id", "Test run ID", "number", "", true, 'min="1" step="1"') +
+    createInput("machine_id", "Machine ID", "text", "", true, 'maxlength="80"') +
+    createInput("received_at", "Result received", "datetime-local", "", true, 'step="1"') +
+    '</div>' + renderFormButtons("Record receipt"),
+    async function saveResultReceipt(form) {
+      const fields = form.elements;
+      await sendRequest("PUT", "/api/operations/runs/" + fields.run_id.valueAsNumber + "/result", {
+        machine_id: fields.machine_id.value,
+        received_at: new Date(fields.received_at.value).toISOString(),
+      });
+      closeDialog();
+      showMessage("Result receipt recorded.");
+    });
+}
+
+function openMachineMaintenanceForm() {
+  showDialog("Log machine maintenance", "Use zero downtime if the machine stayed available.",
+    '<div class="form-grid">' +
+    createInput("machine_id", "Machine ID", "text", "", true, 'maxlength="80"') +
+    `<div class="field"><label for="maintenance-kind">Maintenance type</label>
+      <select id="maintenance-kind" name="kind" required>
+        <option value="calibration">Calibration</option>
+        <option value="preventive">Preventive maintenance</option>
+        <option value="repair">Repair</option>
+      </select></div>` +
+    createInput("performed_at", "Maintenance performed", "datetime-local", "", true, 'step="1"') +
+    createInput("downtime_minutes", "Downtime (minutes)", "number", "0", true, 'min="0" max="2147483647" step="1"') +
+    '</div>' + renderFormButtons("Log maintenance"),
+    async function saveMachineMaintenance(form) {
+      const fields = form.elements;
+      await sendRequest("POST", "/api/operations/maintenance", {
+        machine_id: fields.machine_id.value,
+        kind: fields.kind.value,
+        performed_at: new Date(fields.performed_at.value).toISOString(),
+        downtime_minutes: fields.downtime_minutes.valueAsNumber,
+      });
+      closeDialog();
+      showMessage("Maintenance logged.");
+    });
+}

@@ -379,3 +379,74 @@ class PhysicianTestOrderItem(Base):
             name="uq_physician_order_test"
         ),
     )
+
+class OperationalRunResult(Base):
+    __tablename__ = "operational_run_results"
+
+    run_id = Column(ForeignKey("lab_test_runs.id"), primary_key=True)
+    machine_id = Column(String(80), nullable=False)
+    received_at = Column(DateTime(timezone=True), nullable=False, index=True)
+
+
+class MachineMaintenance(Base):
+    __tablename__ = "machine_maintenance"
+
+    id = Column(Integer, primary_key=True)
+    machine_id = Column(String(80), nullable=False)
+    kind = Column(String(24), nullable=False)
+    performed_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    downtime_minutes = Column(Integer, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("downtime_minutes >= 0", name="ck_machine_maintenance_downtime"),
+    )
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+
+    id = Column(Integer, primary_key=True)
+    occurred_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    actor_id = Column(ForeignKey("user_accounts.id"), nullable=True)
+    action = Column(String(80), nullable=False)
+    method = Column(String(8), nullable=False)
+    route = Column(String(200), nullable=False)
+    resource_id = Column(Integer, nullable=True)
+
+
+class TestPayment(Base):
+    __tablename__ = "test_payments"
+
+    id = Column(Integer, primary_key=True)
+    run_id = Column(ForeignKey("lab_test_runs.id"), nullable=False, unique=True)
+    recorded_by_user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+    amount = Column(Numeric(12, 2), nullable=False)
+    method = Column(String(10), nullable=False)
+    paid_at = Column(DateTime(timezone=True), nullable=False, index=True)
+
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_test_payment_positive"),)
+
+
+class TestPurchase(Base):
+    __tablename__ = "test_purchases"
+
+    id = Column(Integer, primary_key=True)
+    request_id = Column(String(36), nullable=False, unique=True)
+    recorded_by_user_id = Column(ForeignKey("user_accounts.id"), nullable=False)
+    signature_name = Column(String(120), nullable=False)
+    method = Column(String(10), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    items = relationship("TestPurchaseItem", order_by="TestPurchaseItem.id")
+
+
+class TestPurchaseItem(Base):
+    __tablename__ = "test_purchase_items"
+
+    id = Column(Integer, primary_key=True)
+    purchase_id = Column(ForeignKey("test_purchases.id"), nullable=False, index=True)
+    run_id = Column(ForeignKey("lab_test_runs.id"), nullable=False, unique=True)
+    test_name = Column(String(100), nullable=False)
+    sample_number = Column(String(20), nullable=True)
+    amount = Column(Numeric(12, 2), nullable=False)
+
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_test_purchase_item_positive"),)
