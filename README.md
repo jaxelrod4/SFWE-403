@@ -1,20 +1,16 @@
-# SFWE-403
+# Clinical Laboratory Management System
 
-**For grading, open the [final project branch and build instructions](https://github.com/jaxelrod4/SFWE-403/tree/final-demo-clinical-workflows).** It contains both releases and a guide to every tracked file.
+CLMS helps laboratory staff manage patient profiles and test records, track specimens and reagent stock, and review laboratory activity. A physician order creates a test run that staff can follow through specimen collection, barcode issuance, and result receipt. Staff can also record a simulated checkout, retrieve an itemized receipt, and review financial, inventory, operational, and audit reports.
 
-Clinical Laboratory Management System with a browser demo frontend and a FastAPI
-backend. The frontend uses plain HTML, CSS, and JavaScript. The backend uses
-SQLAlchemy for database access and bcrypt for password hashing.
+Nginx serves the HTML, CSS, and JavaScript frontend and forwards API requests to FastAPI. The backend enforces role permissions and uses SQLAlchemy to store records in PostgreSQL.
 
-Team 2’s application follows a physician’s order through specimen collection, reagent use, reporting, and signed, simulated checkout. The runnable submission consists of three cooperating services. Nginx serves the browser workspace and forwards `/api/` requests to FastAPI. FastAPI checks the user’s role and reads or writes laboratory records in PostgreSQL.
-
-[Build and run](#build-and-run) · [Verify the installation](#verify-the-installation) · [Run the automated checks](#run-the-automated-checks) · [Semester deliverables](#semester-deliverables-and-planning) · [Repository file guide](#repository-file-guide)
+[Build and run](#build-and-run) · [Verify the installation](#verify-the-installation) · [Example workflow](#example-workflow) · [Run the automated checks](#run-the-automated-checks) · [Repository file guide](#repository-file-guide)
 
 ## Build and run
 
 Use Git and Docker Desktop, or Docker Engine with the Compose v2 plugin. Start Docker and make sure host ports `3000`, `8000`, and `5432` are available. The first build downloads the base images and Python packages. Docker supplies Python, PostgreSQL, and Nginx.
 
-**1. Get the submission branch.** Use a GitHub account with read access to this private repository. From a terminal, clone the branch that contains both releases, then enter the directory containing `docker-compose.yml`.
+**1. Clone the repository.** Use a GitHub account with read access. Clone the branch with the complete application, then enter the directory containing `docker-compose.yml`.
 
 ~~~sh
 git clone --branch final-demo-clinical-workflows --single-branch https://github.com/jaxelrod4/SFWE-403.git
@@ -36,7 +32,7 @@ docker compose run --rm backend python -m app.migrate
 docker compose run --rm backend python -m app.bootstrap_manager
 ~~~
 
-**4. Start the web application.** Open the laboratory workspace, sign in with the manager account, change the temporary password when prompted, and sign in again. Managers can provision demo accounts under **Team & access**. [Open the workspace](http://localhost:3000)
+**4. Start the web application.** Open the laboratory workspace, sign in with the manager account, change the temporary password when prompted, and sign in again. Managers can create staff accounts under **Team & access**. [Open the workspace](http://localhost:3000)
 
 ~~~sh
 docker compose up -d backend frontend
@@ -55,12 +51,12 @@ To stop the stack while keeping records, run `docker compose down`. To reopen it
 
 If the page opens but the database check fails, run `docker compose ps` and `docker compose logs db backend frontend` from the repository root. **Explore sample workspace** uses temporary browser data. Use a live login to verify saved records and role permissions.
 
-### A short live walkthrough
+### Example workflow
 
 1. As **manager**, create a fictional patient, register a physician under **Clinical workflow**, and create an inventory material measured in mL. Receive 20 mL and define a test that uses 2 mL.
 2. Enter a **New physician order** with that patient, physician, and test definition. Copy the resulting **run ID**. As **collector**, attach a specimen to that same patient and run, then issue its barcode PNG once.
 3. As **manager**, open and start the run in **Test runs**. **View usage** shows the 2 mL consumed. As **technician** or **manager**, record the result receipt for the run and log maintenance for the same machine under **Operational Reports**. Generate the report for the inclusive UTC dates containing both events.
-4. As **cashier**, look up the same run in **Point of sale**, enter a price, choose cash, debit, or credit, and confirm a fictional typed signature. Reopen the saved receipt by number. As **manager**, compare the receipt’s specimen and run with **Test activity** and its purchase ID with **Audit log**.
+4. As **cashier** or **manager**, look up the same run in **Point of sale**, enter a price, choose cash, debit, or credit, and confirm a fictional typed signature. Reopen the saved receipt by number. As **manager**, compare the receipt’s specimen and run with **Test activity** and its purchase ID with **Audit log**.
 
 Checkout records a simulated purchase. **Financial report** totals payments entered separately through **Record test payment**. **Operational Reports** measures specimen collection to result receipt, run start to result receipt by machine, and logged maintenance downtime.
 
@@ -98,15 +94,17 @@ python3.12 -m venv .venv
 .venv/bin/python -m pytest -q
 ~~~
 
-All 100 backend tests passed on SQLite in the final-branch check. From the repository root, use Node.js with npm to check the browser scripts individually and in their shared scope, plus the Node development server. The expected last line is `All frontend syntax checks passed.`
+From the repository root, use Node.js with npm to check the browser scripts individually and in their shared scope, plus the Node development server. The expected last line is `All frontend syntax checks passed.`
 
 ~~~sh
 npm --prefix frontend run check
 ~~~
 
-### Run a local demo without Docker
+<a name="run-a-local-demo-without-docker"></a>
 
-This path runs the live API and browser interface with a local SQLite file. It is useful for a single-user rehearsal. Use the Compose build above to run the PostgreSQL configuration.
+### Run locally without Docker
+
+This path runs the live API and browser interface with a local SQLite file. Use this setup for local development with a file-backed database. The Compose setup above uses PostgreSQL.
 
 In the `backend` directory, use the virtual environment from the test instructions. Create the `tmp` directory once with `mkdir tmp`. Select the block for your terminal.
 
@@ -130,9 +128,9 @@ export DATABASE_URL=sqlite:///./tmp/clms-demo.sqlite3
 
 Leave the API running. In a second terminal at the repository root, run `npm --prefix frontend start` and open the same workspace and database-check URLs above. The Node server serves the static files and proxies requests to port 8000. Use the existing manager on later starts. Stop each process with Ctrl+C.
 
-## Semester deliverables and planning
+## Project documents
 
-| Original team document | What it contributes |
+| Document | Contents |
 | --- | --- |
 | [Final MVP 2 presentation](https://docs.google.com/presentation/d/1yG_rf1M-hGlStOncaxvmCUIOX4Gr2YFTFeeuJAEtPso/edit) | Final status review, requirement coverage, project metrics, risks, and the product demonstration. |
 | [MVP 1 presentation](https://docs.google.com/presentation/d/1sFD-yKGiqr22k68nBrgqkmlRdnznZlW0ya5UODnRAo8/edit) | First-release review and recorded demonstration. |
@@ -148,7 +146,7 @@ For click-by-click instructions and role permissions, use the [frontend user and
 
 | File | What it contains |
 | --- | --- |
-| [README.md](README.md) | Submission link, build and startup instructions, verification steps, and this file index. |
+| [README.md](README.md) | Project overview, build and startup instructions, verification steps, and this file index. |
 | [docker-compose.yml](docker-compose.yml) | Defines the database, backend, and frontend services, build contexts, health dependency, ports, database volume, and instrument-output mount. |
 | [.env.example](.env.example) | Optional SMTP settings read by Compose for manager lockout emails. |
 | [.gitignore](.gitignore) | Excludes local environments, caches, generated files, editor settings, and the local environment file from Git. |
@@ -162,9 +160,9 @@ For click-by-click instructions and role permissions, use the [frontend user and
 | [frontend/package.json](frontend/package.json) | Defines the Node development-server and syntax-check npm commands. |
 | [frontend/server.mjs](frontend/server.mjs) | Runs the local static web server and API proxy. PORT and CLMS_API_URL override the development defaults. |
 | [frontend/check.mjs](frontend/check.mjs) | Parses each browser script and their combined scope, then checks the Node server syntax. |
-| [frontend/README.md](frontend/README.md) | Frontend startup, demo sequence, and an introduction to the browser code. |
+| [frontend/README.md](frontend/README.md) | Frontend startup, development commands, and browser code overview. |
 | [frontend/docs/frontend-guide.md](frontend/docs/frontend-guide.md) | Detailed user and code guide for the screens, buttons, request flow, reporting, checkout, and clinical workflow. |
-| [frontend/docs/CLMS-Frontend-Guide.docx](frontend/docs/CLMS-Frontend-Guide.docx) | Word edition of the ten-screen frontend guide, including the order-to-checkout demonstration and code walkthrough. |
+| [frontend/docs/CLMS-Frontend-Guide.docx](frontend/docs/CLMS-Frontend-Guide.docx) | Word edition of the ten-screen frontend guide, including the order-to-checkout example and code walkthrough. |
 | [task-handoff-guide/README.md](task-handoff-guide/README.md) | Maps overlapping Jira stories to code, checks, and handoff notes, including reporting and checkout. |
 | [task-handoff-guide/CLMS-Team-Task-Handoff.docx](task-handoff-guide/CLMS-Team-Task-Handoff.docx) | Word edition of the team’s story and implementation handoff guide. |
 | [SPRINT-5-REPORT.md](SPRINT-5-REPORT.md) | Connects the five reporting and audit stories to endpoints, browser controls, services, and tests. |
