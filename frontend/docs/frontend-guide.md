@@ -6,7 +6,7 @@ Use this guide to run the ten-screen workspace and follow a browser action into 
 
 ## Start the workspace
 
-Follow the [build and first-login instructions](../../README.md#build-and-run) on the final project branch. They cover Docker Compose, the schema migration, and the first manager account. Open [the workspace](http://localhost:3000), change the temporary password, and sign in again. Create role-specific staff accounts under **Team & access** and complete their first-login password changes before a multi-role demo. For a local rehearsal without Docker, use the [SQLite setup](../../README.md#run-a-local-demo-without-docker).
+Follow the [build and first-login instructions](../../README.md#build-and-run) for Docker Compose, the schema migration, and the first manager account. Open [the workspace](http://localhost:3000), change the temporary password, and sign in again. Create role-specific staff accounts under **Team & access** and complete their first-login password changes before a multi-role demo. For a local rehearsal without Docker, use the [SQLite setup](../../README.md#run-a-local-demo-without-docker).
 
 Open [the database check](http://localhost:3000/db-check) to verify that the frontend can reach the API and its database. Swagger is at [API documentation](http://localhost:8000/docs).
 
