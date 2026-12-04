@@ -1,18 +1,15 @@
-# SFWE-403
+# Clinical Laboratory Management System
 
-**For grading, open the [final project branch and build instructions](https://github.com/jaxelrod4/SFWE-403/tree/final-demo-clinical-workflows).** It contains both releases and a guide to every tracked file.
+The `final-demo-clinical-workflows` branch contains the complete application. See its [project overview and setup instructions](https://github.com/jaxelrod4/SFWE-403/blob/final-demo-clinical-workflows/README.md).
 
-Clinical Laboratory Management System with a browser demo frontend and a FastAPI
-backend. The frontend uses plain HTML, CSS, and JavaScript. The backend uses
-SQLAlchemy, PostgreSQL, and bcrypt. Routers handle HTTP requests; services contain
-database logic.
+This branch contains the core patient, staff, inventory, and test-run workflows. The web interface uses HTML, CSS, and JavaScript. FastAPI handles HTTP requests and uses SQLAlchemy with PostgreSQL to store records.
 
 - [Application frontend](http://localhost:3000)
 - [Swagger API documentation](http://localhost:8000/docs)
 
-## Demo frontend
+## Frontend
 
-See the [frontend walkthrough](frontend/README.md) for the demo sequence,
+See the [frontend walkthrough](frontend/README.md) for setup,
 file responsibilities, and a step-by-step explanation of a request.
 The [current user and code guide](frontend/docs/frontend-guide.md) provides
 additional explanations and troubleshooting.
@@ -29,7 +26,7 @@ The migration updates an existing database without clearing its records. Existin
 materials receive a capacity of 100 if the old database did not have that field;
 review that value before relying on their low-stock thresholds.
 
-Open [the demo workspace](http://localhost:3000) and
+Open [the workspace](http://localhost:3000) and
 sign in with an existing manager-created account. A first login opens the required
 password-change form; sign in again afterward. Tokens are stored in this tab's
 session storage and removed on logout. Server permissions remain authoritative.
@@ -40,7 +37,7 @@ If no manager exists yet, run the bootstrap command in the backend setup below.
 
 ### Screens and features
 
-| Screen or control | What it demonstrates |
+| Screen or control | What it does |
 | --- | --- |
 | Overview | Loaded patient, inventory, staff, and session run counts |
 | Patients | Create, view, and update profiles, with optional patient login creation |
@@ -51,26 +48,11 @@ If no manager exists yet, run the bootstrap command in the backend setup below.
 | Notifications | Managers can view saved low-stock and expiry messages from their own account |
 | Request activity | Inspect the last 40 requests and responses, with passwords and tokens redacted |
 
-Use a manager account for the complete demo. Collectors, technicians, and cashiers
+Managers can access all screens on this branch. Collectors, technicians, and cashiers
 can use patient profiles and patient test records. Patient and provider accounts
 currently have limited Overview and password/session controls, without dedicated
 patient or provider portals. The backend enforces these restrictions independently
 of which navigation buttons the frontend enables.
-
-### Suggested demo sequence
-
-1. Sign in as a manager and show the API connection badge on Overview.
-2. Create a patient, then create and update a test record using that patient's ID.
-3. Create a material with unit mL, capacity 100, and a future expiry. Receive 20,
-   remove 2 with a reason, and inspect its removal history.
-4. Order another 25 and show that placing an order does not change the 18 in stock.
-5. Define an assay requiring 1 mL, create and start its run, and show 17 remaining.
-6. Show a prepared expired-material run being rejected, then open Notifications.
-7. Soft-delete the disposable patient test record, inspect its DELETE request, and
-   sign out. The patient's profile remains.
-
-An optional technician login demonstrates that manager-only screens are disabled.
-Complete required first-login password changes before recording the demo.
 
 ### Current scope and limitations
 
@@ -99,16 +81,15 @@ Complete required first-login password changes before recording the demo.
 The frontend stores the current token in Session Storage under `clms.token` for
 `http://localhost:3000`. In browser Developer Tools, use Application/Storage, or run
 `sessionStorage.getItem("clms.token")` in the Console. Paste the token into Swagger's
-Authorize dialog when demonstrating the API. Treat it like a password and keep it
-out of recordings. Sessions expire after 30 minutes; logout, lockout, and password
-changes can revoke them sooner.
+Authorize dialog to make authenticated requests. Store it as securely as a password.
+Sessions expire after 30 minutes. Logout, lockout, and password changes can revoke them sooner.
 
-### Practice mode and local development
+### Sample workspace and local development
 
-Choose **Explore sample workspace** to rehearse with labeled in-memory sample
+Choose **Explore sample workspace** to load labeled in-memory sample
 records. Sample requests are simulated and never contact the backend. Changes are
 discarded when you leave or reload sample mode. Sample mode does not validate all
-backend rules; use a live login to demonstrate authentication and permissions.
+backend rules. Use a live login to verify authentication and permissions.
 
 The frontend is plain HTML, CSS, and JavaScript with no build dependencies. Nginx
 proxies its API requests to the backend, so no CORS change is needed. To develop
