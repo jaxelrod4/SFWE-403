@@ -10,10 +10,10 @@ Nginx serves the HTML, CSS, and JavaScript frontend and forwards API requests to
 
 Use Git and Docker Desktop, or Docker Engine with the Compose v2 plugin. Start Docker and make sure host ports `3000`, `8000`, and `5432` are available. The first build downloads the base images and Python packages. Docker supplies Python, PostgreSQL, and Nginx.
 
-**1. Clone the repository.** Use a GitHub account with read access. Clone the branch with the complete application, then enter the directory containing `docker-compose.yml`.
+**1. Clone the repository.** Use a GitHub account with read access. Clone the repository on `main`, then enter the directory containing `docker-compose.yml`.
 
 ~~~sh
-git clone --branch final-demo-clinical-workflows --single-branch https://github.com/jaxelrod4/SFWE-403.git
+git clone --branch main --single-branch https://github.com/jaxelrod4/SFWE-403.git
 cd SFWE-403
 ~~~
 
