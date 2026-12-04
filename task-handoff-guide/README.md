@@ -2,7 +2,7 @@
 
 Prepared for the SFWE 403 project team by Brandon Sisco
 
-This handoff maps the original access and patient stories to the final implementation on `final-demo-clinical-workflows`. It also traces the clinical order, reporting, and checkout workflows that use those accounts and patient records. For setup and automated checks, use the [submission README](../README.md). For role-by-role demo steps, open the [frontend guide](../frontend/docs/frontend-guide.md).
+This handoff maps the original access and patient stories to the current implementation on `main`. It also traces the clinical order, reporting, and checkout workflows that use those accounts and patient records. For setup and automated checks, use the [project README](../README.md). For role-by-role demo steps, open the [frontend guide](../frontend/docs/frontend-guide.md).
 
 ## Access and patient stories
 
