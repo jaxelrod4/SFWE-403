@@ -48,6 +48,13 @@ def create_definition(
     db.refresh(definition)
     return definition
 
+def list_definitions(db: Session):
+    statement = (
+        select(LabTestDefinition)
+        .order_by(LabTestDefinition.id.desc())
+    )
+
+    return db.execute(statement).scalars().all()
 
 def create_run(db: Session, data: schemas.LabTestRunCreate):
     try:
@@ -185,6 +192,13 @@ def start_run(db: Session, run_id: int, user_id: int):
     db.refresh(run)
     return run
 
+def list_runs(db: Session):
+    statement = (
+        select(LabTestRun)
+        .order_by(LabTestRun.id.desc())
+    )
+
+    return db.execute(statement).scalars().all()
 
 def get_run(db: Session, run_id: int):
     run = db.get(LabTestRun, run_id)

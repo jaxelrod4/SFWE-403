@@ -179,15 +179,10 @@ async function refreshPageData() {
       appState.patients = await sendRequest("GET", "/api/patients/");
     }
     if (isLabStaff() && page === "records") {
-      for (const record of [...appState.patientRecords]) {
-        try {
-          rememberPatientRecord(await sendRequest("GET", "/api/patient-records/" + record.id));
-        } catch (error) {
-          const lastRequest = appState.requestHistory[0];
-          if (lastRequest.status !== 404) throw error;
-          appState.patientRecords = appState.patientRecords.filter((item) => item.id !== record.id);
-        }
-      }
+      appState.patientRecords = await sendRequest(
+        "GET",
+        "/api/patient-records/",
+      );
     }
     if (isManager()) {
       if (page === "overview" || page === "inventory" || page === "tests") {
@@ -201,13 +196,14 @@ async function refreshPageData() {
         appState.accounts = await sendRequest("GET", "/api/accounts/");
       }
       if (page === "tests") {
-        for (let index = 0; index < appState.testRuns.length; index++) {
-          const runId = appState.testRuns[index].id;
-          appState.testRuns[index] = await sendRequest(
-            "GET",
-            "/api/lab-tests/runs/" + runId,
-          );
-        }
+        appState.testDefinitions = await sendRequest(
+          "GET",
+          "/api/lab-tests/definitions",
+        );
+        appState.testRuns = await sendRequest(
+          "GET",
+          "/api/lab-tests/runs",
+        );
       }
     }
   } catch (error) {

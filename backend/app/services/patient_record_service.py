@@ -49,6 +49,13 @@ def create_patient_record(
     db.refresh(record)
     return record
 
+def list_patient_records(db: Session) -> list[models.PatientRecord]:
+    return (
+        db.query(models.PatientRecord)
+        .filter(models.PatientRecord.is_deleted.is_(False))
+        .order_by(models.PatientRecord.id.desc())
+        .all()
+    )
 
 def get_patient_record(db: Session, record_id: int) -> models.PatientRecord:
     record = (

@@ -230,24 +230,33 @@ async function signOut() {
 async function handlePageForm(event) {
   event.preventDefault();
   const form = event.target;
+  const formId = form.getAttribute("id");
   const submitButton = form.querySelector('button[type="submit"]');
+
   if (submitButton.disabled) return;
   submitButton.disabled = true;
+
   try {
-    if (form.id === "login-form") {
+    if (formId === "login-form") {
       await signIn(form);
-    } else if (form.id === "find-run") {
+    } else if (formId === "find-run") {
       const runId = Number(form.elements.id.value);
-      const run = await sendRequest("GET", "/api/lab-tests/runs/" + runId);
+      const run = await sendRequest(
+        "GET",
+        "/api/lab-tests/runs/" + runId,
+      );
       rememberTestRun(run);
       renderPage();
-    } else if (form.id === "find-record") {
-      const record = await sendRequest("GET", "/api/patient-records/" + Number(form.elements.id.value));
+    } else if (formId === "find-record") {
+      const record = await sendRequest(
+        "GET",
+        "/api/patient-records/" + Number(form.elements.id.value),
+      );
       rememberPatientRecord(record);
       renderPage();
     }
   } catch (error) {
-    if (form.id === "login-form") {
+    if (formId === "login-form") {
       resetSession();
       renderLogin(error.message);
     } else {

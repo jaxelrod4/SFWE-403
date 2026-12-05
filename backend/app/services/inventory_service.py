@@ -75,7 +75,8 @@ def receive_supplies(
             update(InventoryItem)
             .where(
                 InventoryItem.id == item_id,
-                InventoryItem.quantity <= MAX_QUANTITY - data.quantity
+                InventoryItem.quantity <= MAX_QUANTITY - data.quantity,
+                InventoryItem.quantity <= InventoryItem.max_quantity - data.quantity
             )
             .values(**values_to_update)
             .execution_options(synchronize_session=False)
@@ -93,7 +94,7 @@ def receive_supplies(
 
             raise HTTPException(
                 status_code=400,
-                detail="Received quantity would exceed the inventory limit"
+                detail="Received quantity would exceed the maximum stock quantity or inventory limit"
             )
 
         db.add(InventoryTransaction(
