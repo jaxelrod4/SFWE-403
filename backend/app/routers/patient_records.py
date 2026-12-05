@@ -21,6 +21,9 @@ def create_patient_record(
 ):
     return patient_record_service.create_patient_record(db, data)
 
+@router.get("/", response_model=list[schemas.PatientRecordOut])
+def list_patient_records(db: Session = Depends(get_db)):
+    return patient_record_service.list_patient_records(db)
 
 @router.get("/{record_id}", response_model=schemas.PatientRecordOut)
 def get_patient_record(

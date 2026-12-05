@@ -178,7 +178,10 @@ async function openRecordDetails(kind, id) {
                 <td>
                   ${escapeHtml(appState.inventoryItems.find((item) => item.id === record.inventory_item_id)?.name || "Material #" + record.inventory_item_id)}
                 </td>
-                <td>${formatQuantity(record.quantity)}</td>
+                <td>
+                  ${formatQuantity(record.quantity)}
+                  ${escapeHtml(appState.inventoryItems.find((item) => item.id === record.inventory_item_id)?.unit || "")}
+                </td>
                 <td>${formatDate(record.created_at)}</td>
               </tr>`,
           )
@@ -363,6 +366,16 @@ function openInventoryForm(itemId, action) {
     </div>`;
   }
   if (receivingSupplies) {
+    const remainingCapacity = Math.max(
+      0,
+      Number(item.max_quantity) - Number(item.quantity),
+    );
+
+    fields += `<p class="note">
+      Maximum stock quantity: ${formatQuantity(item.max_quantity)} ${escapeHtml(item.unit)}.
+      Remaining capacity: ${formatQuantity(remainingCapacity)} ${escapeHtml(item.unit)}.
+    </p>`;
+
     fields += createInput("expiration_date", "Expiration date (optional replacement)", "date");
     fields += '<p class="note">Leave the date blank to keep the existing expiry. This item has one expiry date, not separate lots.</p>';
   }
@@ -542,7 +555,7 @@ function openNewRunForm() {
   let recentDefinitions = "";
   if (appState.testDefinitions.length > 0) {
     definitionId = appState.testDefinitions[0].id;
-    recentDefinitions = '<p class="note">Created this session: ';
+    recentDefinitions = '<p class="note">Available assay definitions: ';
     for (const definition of appState.testDefinitions) {
       recentDefinitions +=
         "#" + definition.id + " " + escapeHtml(definition.name) + " ";
@@ -562,7 +575,7 @@ function openNewRunForm() {
     renderFormButtons("Create run");
   showDialog(
     "Ready for a new run?",
-    "Use a definition you created or enter an existing definition ID.",
+    "Enter the ID of an available assay definition.",
     fields,
     saveNewRun,
   );
@@ -581,9 +594,10 @@ async function saveNewRun(form) {
 
 function openStartRunForm(runId) {
   const fields = `<p class="note">
-      Starting the run deducts all required materials from inventory. The API
-      rejects the request if stock is insufficient, and a run can only start
-      once.
+      Starting the run deducts all required materials from inventory.
+      All required materials must be unexpired and have sufficient stock.
+      If any material fails validation, the run will remain pending
+      and no inventory will be deducted. A run can only start once.
     </p>
     ${renderFormButtons("Start run & consume materials")}`;
   showDialog(

@@ -46,10 +46,10 @@ function getPatientRecordsHtml(refreshButton) {
     ${isManager() ? `<button data-action="record-delete" data-id="${record.id}">Delete record</button>` : ""}</div></td></tr>`).join("");
   return renderHeading("Patient test records", "Create results, update their status, and remove records from normal access.",
     refreshButton + renderButton("record-new", "New test record"), "PATIENT RECORDS") +
-    `<section class="card"><div class="card-head"><div><h2>Open a record</h2><p>Records created or opened in this browser session.</p></div>
+    `<section class="card"><div class="card-head"><div><h2>Open a record</h2><p>All active patient test records in the system.</p></div>
     <form id="find-record" class="inline-form">${createInput("id", "Record ID", "number", "", true, 'min="1" step="1"')}
     <button type="submit" class="button secondary">Open record</button></form></div>
-    ${renderTable(["Record", "Patient", "Test", "Date", "Result", "Status", "Actions"], rows, "No records opened", "Create a test record or open a known record ID.")}
+    ${renderTable(["Record", "Patient", "Test", "Date", "Result", "Status", "Actions"], rows, "No patient test records", "Create a new patient test record to get started.")}
     <div class="table-bottom"><span>Deleting a test record keeps the patient profile.</span><span>Manager deletion only</span></div></section>`;
 }
 

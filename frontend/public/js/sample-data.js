@@ -118,6 +118,13 @@ function getSampleResponse(method, path, body = {}) {
   const ok = (data, status = 200) => ({ status, data: structuredClone(data) }),
     fail = (detail, status = 400) => ok({ detail }, status);
   const next = (rows) => Math.max(...rows.map((x) => x.id), 0) + 1;
+  if (path === "/api/patient-records/" && method === "GET") {
+    return ok(
+      sampleDB.records
+        .filter((record) => !record.is_deleted)
+        .sort((a, b) => b.id - a.id),
+    );
+  }
   if (path === "/api/patient-records/" && method === "POST") {
     if (!sampleDB.patients.some((patient) => patient.id === body.patient_id)) return fail("Patient not found", 404);
     const record = {...body, id: next(sampleDB.records)};
@@ -201,6 +208,21 @@ function getSampleResponse(method, path, body = {}) {
       );
     const quantity = Number(body.quantity);
     const oldQuantity = Number(item.quantity);
+
+    if (
+      match[2] === "receive" &&
+      (
+        Math.round(oldQuantity * 1000) + Math.round(quantity * 1000) >
+          Math.round(Number(item.max_quantity) * 1000) ||
+        Math.round(oldQuantity * 1000) + Math.round(quantity * 1000) >
+          999999999999
+      )
+    ) {
+      return fail(
+        "Received quantity would exceed the maximum stock quantity or inventory limit",
+      );
+    }
+
     if (match[2] === "remove" && Number(item.quantity) < quantity)
       return fail("Not enough stock for this removal");
     item.quantity = (
@@ -246,12 +268,29 @@ function getSampleResponse(method, path, body = {}) {
     return ok(
       sampleDB.accounts.find((x) => x.id === Number(path.split("/")[3])),
     );
-  if (path === "/api/lab-tests/definitions") {
+  if (path === "/api/lab-tests/definitions" && method === "GET") {
+    return ok(
+      [...sampleDB.definitions]
+        .sort((a, b) => b.id - a.id)
+        .map((definition) => ({
+          id: definition.id,
+          name: definition.name,
+        })),
+    );
+  }
+
+  if (path === "/api/lab-tests/definitions" && method === "POST") {
     const definition = { ...body, id: next(sampleDB.definitions) };
     sampleDB.definitions.push(definition);
     return ok({ id: definition.id, name: definition.name }, 201);
   }
-  if (path === "/api/lab-tests/runs") {
+  if (path === "/api/lab-tests/runs" && method === "GET") {
+    return ok(
+      [...sampleDB.runs].sort((a, b) => b.id - a.id),
+    );
+  }
+
+  if (path === "/api/lab-tests/runs" && method === "POST") {
     if (!sampleDB.definitions.some((x) => x.id === body.test_definition_id))
       return fail("Test definition not found", 404);
     const run = {

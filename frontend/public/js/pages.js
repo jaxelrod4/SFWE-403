@@ -442,7 +442,8 @@ function getTestsHtml(refreshButton) {
     renderHeading(
       "Turn materials into momentum.",
       "Define an assay, create a run, and track the materials it uses.",
-      renderButton("definition-new", "Define assay", "plus", true) +
+      refreshButton +
+        renderButton("definition-new", "Define assay", "plus", true) +
         renderButton("run-new", "New run"),
       "TEST WORKFLOWS",
     ) +
@@ -451,7 +452,7 @@ function getTestsHtml(refreshButton) {
         <div>
           <h3>Test runs</h3>
           <p class="muted" style="font-size:10px;margin-top:5px">
-            Runs created or opened in this browser session
+            All test runs recorded in the system
           </p>
         </div>
         <form id="find-run" class="inline-form">
@@ -470,7 +471,7 @@ function getTestsHtml(refreshButton) {
       </div>
       ${renderTable(["Run", "Assay", "Status", "Started", "Actions"], rows, "Ready when you are", "Define an assay with its material requirements, then create a run.")}
       <div class="table-bottom">
-        <span>${appState.testRuns.length} runs in this session</span
+        <span>${appState.testRuns.length} test runs</span
         ><span>Starting a run deducts its required materials once</span>
       </div>
     </section>`
@@ -573,7 +574,7 @@ function renderPage() {
       pageHtml = getInventoryHtml(refreshButton);
       break;
     case "tests":
-      pageHtml = getTestsHtml();
+      pageHtml = getTestsHtml(refreshButton);
       break;
     case "purchases":
       pageHtml = getPurchasesHtml();

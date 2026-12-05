@@ -25,6 +25,12 @@ def create_definition(
 ):
     return lab_test_service.create_definition(db, data)
 
+@router.get(
+    "/definitions",
+    response_model=list[schemas.LabTestDefinitionResponse]
+)
+def list_definitions(db: Session = Depends(get_db)):
+    return lab_test_service.list_definitions(db)
 
 @router.post(
     "/runs",
@@ -49,6 +55,12 @@ def start_run(
 ):
     return lab_test_service.start_run(db, run_id, manager.id)
 
+@router.get(
+    "/runs",
+    response_model=list[schemas.LabTestRunResponse]
+)
+def list_runs(db: Session = Depends(get_db)):
+    return lab_test_service.list_runs(db)
 
 @router.get(
     "/runs/{run_id}",
