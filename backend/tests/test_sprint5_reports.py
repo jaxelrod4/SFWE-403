@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the Sprint 5 reporting and audit tests.
+
 from datetime import date, datetime, timedelta, timezone
 
 from app.db.models import LabTestConsumption, LabTestDefinition, LabTestRun, Patient

@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the simulated checkout and receipt tests.
+
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
