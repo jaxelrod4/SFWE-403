@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the browser forms for release workflows.
+
 // New MVP features use the same forms, request helper, and table layout.
 function renderAvailability(itemId) {
   const result = appState.availability.find((item) => item.id === itemId);

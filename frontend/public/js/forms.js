@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the shared browser forms and submit handlers.
+
 // Forms are grouped by feature. Their submit functions send data to the API.
 // showDialog() in helpers.js supplies the shared dialog layout.
 // Use the same form for a new patient or an existing patient.

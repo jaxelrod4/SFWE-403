@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the workspace page rendering.
+
 // Screen layout. Each function returns the HTML for one part of the workspace.
 function renderConnectionStatus() {
   return `<span

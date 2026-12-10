@@ -1,5 +1,7 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the browser session and workspace state.
+
 // One object holds the current login, screen, and records loaded from the API.
-// This is browser state, not the database. Reloading clears the record lists.
+// Live record lists are cached here and reloaded from the API when a page opens.
 const appState = {
   accessToken: sessionStorage.getItem("clms.token"),
   currentUser: null,

@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the browser dialogs for orders, specimens, and lab history.
+
 function getClinicalHtml() {
   const collector = appState.currentUser.role === "collector";
   const orders = collector || isManager() || appState.currentUser.role === "technician";
@@ -45,6 +47,7 @@ function openPhysicianForm() {
 }
 
 function showClinicalOrders(orders) {
+  // An order can create several runs. The run ID links each test to collection and checkout.
   const rows = orders.flatMap(order => order.items.map(item => [
     order.id, order.patient_id, order.physician_id, item.test_definition_id,
     item.test_run_id, reportTime(order.created_at),

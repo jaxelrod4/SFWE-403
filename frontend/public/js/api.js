@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the shared API client and demo request handling.
+
 // All live HTTP requests go through this file.
 // The backend still decides whether a user is allowed to perform an action.
 

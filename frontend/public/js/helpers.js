@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the shared rendering and dialog helpers.
+
 // Shared display helpers. These only format text or create small HTML pieces.
 function findElement(selector, parent = document) {
   return parent.querySelector(selector);

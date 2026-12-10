@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the demo workspace data and simulated responses.
+
 // Optional rehearsal mode. Its records stay in memory and never reach the API.
 let sampleDB;
 function startSampleMode() {
