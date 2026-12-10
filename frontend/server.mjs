@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the local frontend development server.
+
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
