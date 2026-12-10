@@ -56,6 +56,7 @@ def get_current_user(session: models.LoginSession = Depends(get_current_session)
     return session.user_account
 
 
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft the session and role checks.
 def require_roles(*roles: UserRole):
     def authorize(user: models.UserAccount = Depends(get_current_user)) -> models.UserAccount:
         if user.password_change_required:
