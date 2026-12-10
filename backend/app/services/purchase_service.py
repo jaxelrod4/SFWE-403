@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of simulated checkout and receipt generation.
+
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -82,6 +84,7 @@ def create_purchase(db: Session, data, user_id: int):
     if len(run_ids) != len(amounts):
         raise HTTPException(404, "At least one test run was not found")
 
+    # A concurrent retry might have committed while this request waited for a lock.
     previous = find_retry(db, data, user_id)
     if previous is not None:
         return previous

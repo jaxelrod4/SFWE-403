@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the transaction audit code.
+
 from fastapi import Depends, Request
 from sqlalchemy import event
 from sqlalchemy.orm import Session
@@ -38,6 +40,7 @@ def identify_login(db: Session, actor_id: int | None, accepted: bool):
 
 @event.listens_for(Session, "before_commit")
 def save_audit_event(db: Session):
+    # Save the audit row in the same transaction as the change it describes.
     pending = db.info.pop("audit_event", None)
     if pending:
         db.add(AuditEvent(**pending, actor_id=db.info.get("audit_actor")))
