@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the operational reporting tests.
+
 from datetime import datetime, timedelta, timezone
 
 from app.db.models import LabTestDefinition, LabTestRun, Patient, Sample, UserAccount

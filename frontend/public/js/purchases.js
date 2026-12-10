@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the browser checkout and receipt workflow.
+
 function getPurchasesHtml() {
   return renderHeading("Point of sale", "Record a simulated purchase and print its receipt.",
     renderButton("pos-new", "New purchase") + renderButton("pos-open", "Open receipt", "arrow", true),
@@ -42,6 +44,7 @@ async function checkPurchaseLine(button) {
 }
 
 function openPurchaseForm() {
+  // Reuse the ID if the same form submission must be retried.
   const requestId = crypto.randomUUID();
   showDialog("New test purchase", "Classroom simulation. Select a payment method for the receipt.",
     '<div id="purchase-lines" data-next="1"></div>' +

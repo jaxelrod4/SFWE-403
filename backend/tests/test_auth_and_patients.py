@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the authentication and patient-account tests.
+
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 

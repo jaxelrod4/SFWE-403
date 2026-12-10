@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of result receipt and machine reporting.
+
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 from statistics import mean

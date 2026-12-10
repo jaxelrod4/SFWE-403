@@ -4,7 +4,9 @@ CLMS helps laboratory staff manage patient profiles and test records, track spec
 
 Nginx serves the HTML, CSS, and JavaScript frontend and forwards API requests to FastAPI. The backend enforces role permissions and uses SQLAlchemy to store records in PostgreSQL.
 
-[Build and run](#build-and-run) · [Verify the installation](#verify-the-installation) · [Example workflow](#example-workflow) · [Run the automated checks](#run-the-automated-checks) · [Repository file guide](#repository-file-guide)
+The [submission source is on `main`](https://github.com/jaxelrod4/SFWE-403/tree/main). The [repository file guide](#repository-file-guide) covers the application source, build files, tests, and guides included in that branch.
+
+[Build and run](#build-and-run) · [Verify the installation](#verify-the-installation) · [Example workflow](#example-workflow) · [Run the automated checks](#run-the-automated-checks) · [Team contributions](#team-contributions) · [AI attribution](#ai-attribution)
 
 ## Build and run
 
@@ -65,7 +67,7 @@ Checkout records a simulated purchase. **Financial report** totals payments ente
 - Staff enter instrument result receipts manually. The automatic instrument-file reader is unfinished.
 - The laboratory profile stores name, address, phone, and email. Owner, website, and working hours remain open. Patient test records store the result value, with units and reference ranges still open.
 - Managers can soft-delete a patient’s test record. Patient-profile deletion remains open.
-- The current API requires a manager for reagent availability and run start. The project description also assigns those actions to collectors.
+- The current API requires a manager for reagent availability and run start. The project description assigns the availability check and the test step that consumes inventory to specimen collectors.
 - Checkout simulates tender types. The receipt can be reopened and sent to the browser’s print dialog. Physical printing and end-to-end delivery of lockout email depend on the local printer and SMTP configuration.
 
 ### Optional lockout email
@@ -100,6 +102,8 @@ From the repository root, use Node.js with npm to check the browser scripts indi
 npm --prefix frontend run check
 ~~~
 
+The Python suite uses FastAPI's test client to exercise API behavior and persistence with isolated SQLite databases. The Node check verifies script syntax and the shared browser scope. Use the installation and example workflow checks above for the running stack and browser. Physical printing and SMTP delivery require local equipment and configuration.
+
 <a name="run-a-local-demo-without-docker"></a>
 
 ### Run locally without Docker
@@ -127,6 +131,22 @@ export DATABASE_URL=sqlite:///./tmp/clms-demo.sqlite3
 ~~~
 
 Leave the API running. In a second terminal at the repository root, run `npm --prefix frontend start` and open the same workspace and database-check URLs above. The Node server serves the static files and proxies requests to port 8000. Use the existing manager on later starts. Stop each process with Ctrl+C.
+
+## Team contributions
+
+All five team members have source-code commits in the history of `main`. These commits are examples of each member's work.
+
+| Team member | Example source contribution |
+| --- | --- |
+| Brandon Sisco | [Authentication and patient account workflows](https://github.com/jaxelrod4/SFWE-403/commit/eda1a30), [frontend foundation](https://github.com/jaxelrod4/SFWE-403/commit/1ca5bfc), and [operational report calculations](https://github.com/jaxelrod4/SFWE-403/commit/11bddc5). |
+| Julia Axelrod | [Manual physician test orders](https://github.com/jaxelrod4/SFWE-403/commit/afe425f) and [inventory removal and test material consumption](https://github.com/jaxelrod4/SFWE-403/commit/5e7df68). |
+| Gavin Hernandez | [Reagent availability, expiry validation, and supply ordering](https://github.com/jaxelrod4/SFWE-403/commit/4961b70). |
+| Jeriah Garcia | [Patient lab history](https://github.com/jaxelrod4/SFWE-403/commit/c55ece5) and [persistence and validation fixes](https://github.com/jaxelrod4/SFWE-403/commit/9280cff). |
+| Griffith Wiele | [Specimen collection and barcode issuance](https://github.com/jaxelrod4/SFWE-403/commit/5001ea3) and [inventory expiry notifications](https://github.com/jaxelrod4/SFWE-403/commit/1ed0902). |
+
+## AI attribution
+
+The team used [OpenAI ChatGPT](https://chatgpt.com/) to draft and revise portions of the code and tests, including authentication, the browser interface, reporting and audit, and simulated checkout. Source comments identify files with known ChatGPT-assisted contributions. The Git history records the team's contributions to the repository.
 
 ## Project documents
 
@@ -193,13 +213,13 @@ Each router in `backend/app/routers` defines the HTTP interface. The correspondi
 | Authentication | [auth.py](backend/app/routers/auth.py) — Login, current account, password change, and logout. | [auth_service.py](backend/app/services/auth_service.py) — Verifies credentials, issues sessions, tracks failed attempts, and handles password changes and unlocks. |
 | Staff | [staff.py](backend/app/routers/staff.py) — Manager endpoints for creating and retrieving laboratory staff. | [staff_service.py](backend/app/services/staff_service.py) — Links staff profiles to login accounts and reads staff details. |
 | Patients | [patients.py](backend/app/routers/patients.py) — Creates, lists, and updates patient profiles and returns laboratory history. | [patient_service.py](backend/app/services/patient_service.py) — Stores patient details and optional logins and assembles history scoped to one patient. |
-| Patient test records | [patient_records.py](backend/app/routers/patient_records.py) — Adds, retrieves, edits, and soft-deletes individual test records. | [patient_record_service.py](backend/app/services/patient_record_service.py) — Validates patient links, records changes, and marks deleted test records. |
+| Patient test records | [patient_records.py](backend/app/routers/patient_records.py) — Adds, lists, retrieves, edits, and soft-deletes test records. | [patient_record_service.py](backend/app/services/patient_record_service.py) — Validates patient links, lists active records, records changes, and marks deleted test records. |
 | Physicians | [physician.py](backend/app/routers/physician.py) — Registers physicians and exposes the physician directory. | [physician_service.py](backend/app/services/physician_service.py) — Creates physician records and lists directory entries. |
 | Physician orders | [physician_orders.py](backend/app/routers/physician_orders.py) — Accepts and retrieves telephone orders by order or patient. | [physician_order_service.py](backend/app/services/physician_order_service.py) — Saves the order and creates one linked pending run per ordered test definition. |
 | Specimens and barcodes | [samples.py](backend/app/routers/samples.py) — Collector endpoints to register a specimen and issue its PNG label. | [sample_service.py](backend/app/services/sample_service.py) — Links a specimen to its patient and run, assigns a barcode, and enforces one-time image issuance. |
 | Laboratory profile | [laboratory.py](backend/app/routers/laboratory.py) — Creates, views, and updates the laboratory profile. | [laboratory_service.py](backend/app/services/laboratory_service.py) — Stores one laboratory profile and rejects duplicate creation. |
 | Inventory | [inventory.py](backend/app/routers/inventory.py) — Handles material creation, receipts, removals, availability, removal history, and supply orders. | [inventory_service.py](backend/app/services/inventory_service.py) — Updates stock, records movements, places supply orders, and triggers low-stock and expiry notifications. |
-| Tests and reagent use | [lab_tests.py](backend/app/routers/lab_tests.py) — Defines assays, creates and starts runs, and retrieves run details and usage. | [lab_test_service.py](backend/app/services/lab_test_service.py) — Checks material quantities and expiry, consumes supplies on start, and records usage against the run. |
+| Tests and reagent use | [lab_tests.py](backend/app/routers/lab_tests.py) — Creates and lists assay definitions, creates, lists, and starts runs, and retrieves run details and usage. | [lab_test_service.py](backend/app/services/lab_test_service.py) — Checks material quantities and expiry, consumes supplies on start, and records usage against the run. |
 | Operational reports | [operations.py](backend/app/routers/operations.py) — Accepts result receipts and maintenance events and takes an inclusive date range for the report. | [operations_service.py](backend/app/services/operations_service.py) — Joins result times to runs and specimens, calculates turnaround and machine averages, and totals maintenance downtime. |
 | Financial, inventory, and audit reports | [reporting.py](backend/app/routers/reporting.py) — Records test payments and exposes financial, inventory, transaction audit, and test activity views. | [reporting_service.py](backend/app/services/reporting_service.py) — Aggregates payments and stock movements, pages through audit events, and traces clinical activity by date. |
 | Point of sale | [purchases.py](backend/app/routers/purchases.py) — Validates a signed cart, looks up a run for checkout, and returns receipts to authorized staff. | [purchase_service.py](backend/app/services/purchase_service.py) — Saves purchase lines and tender type, handles repeated checkout requests, and reconstructs itemized receipts. |

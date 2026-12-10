@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the sign-in and account recovery code.
+
 import secrets
 from datetime import datetime, timedelta, timezone
 

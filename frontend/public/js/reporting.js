@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the browser report views.
+
 const reportingViews = {
   financial: { title: "Financial report", columns: ["Payment method", "Payments", "Total (USD)"] },
   inventory: { title: "Inventory report", columns: ["Material", "Unit", "Received", "Removed", "Consumed", "Net recorded", "Current on hand", "Current expiry"] },

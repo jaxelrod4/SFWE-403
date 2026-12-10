@@ -1,3 +1,5 @@
+// AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the browser startup and action dispatch code.
+
 // Start here when presenting the JavaScript.
 // This file connects button clicks and form submissions to named functions.
 

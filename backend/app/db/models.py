@@ -380,6 +380,8 @@ class PhysicianTestOrderItem(Base):
         ),
     )
 
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft the reporting, audit,
+# and checkout models that follow.
 class OperationalRunResult(Base):
     __tablename__ = "operational_run_results"
 

@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the payment and report calculations.
+
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -18,6 +20,7 @@ from app.services.operations_service import as_utc
 def utc_period(start: date, end: date):
     if start > end or end == date.max:
         raise HTTPException(422, "Enter a valid date range with start on or before end")
+    # The exclusive next-day boundary keeps the selected end date inclusive.
     return datetime.combine(start, time.min, timezone.utc), datetime.combine(end + timedelta(days=1), time.min, timezone.utc)
 
 
@@ -102,6 +105,7 @@ def audit_report(db: Session, since: datetime, until: datetime, offset: int, lim
 
 
 def test_activity(db: Session, since: datetime, until: datetime):
+    # Keep pending runs visible even when a specimen or result has yet to be linked.
     run_created = aliased(AuditEvent)
     collector = aliased(UserAccount)
     order = aliased(PhysicianTestOrder)

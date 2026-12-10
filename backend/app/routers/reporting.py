@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the financial, inventory, audit, and activity routes.
+
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
