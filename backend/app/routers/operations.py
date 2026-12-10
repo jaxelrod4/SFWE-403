@@ -1,3 +1,5 @@
+# AI assistance: OpenAI ChatGPT (https://chatgpt.com/) helped draft portions of the operational reporting routes.
+
 from datetime import date
 from typing import Literal
 
